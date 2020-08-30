@@ -74,7 +74,7 @@ class _RegisterState extends State<Register> {
                     context,
                     MaterialPageRoute(
                       builder: (context) => MyHomePage(
-                        title: 'Seja um Herói',
+                        title: 'Harmmony',
                         user: user.uid,
                       ),
                     ));

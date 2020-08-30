@@ -32,8 +32,7 @@ class _LoginState extends State<Login> {
           Navigator.pushReplacement(
               context,
               MaterialPageRoute(
-                builder: (context) =>
-                    MyHomePage(title: "Seja um Herói", user: user),
+                builder: (context) => MyHomePage(title: "Harmmony", user: user),
               ));
         }
       } catch (e) {
@@ -80,7 +79,7 @@ class _LoginState extends State<Login> {
                       "Email",
                       textAlign: TextAlign.left,
                       style: TextStyle(
-                        color: Color(0xff0066ff),
+                        color: secondary,
                         fontWeight: FontWeight.bold,
                       ),
                     ),

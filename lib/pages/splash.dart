@@ -22,7 +22,7 @@ class _SplashState extends State<Splash> {
       Navigator.pushReplacement(context, MaterialPageRoute(
         builder: (context) {
           if (user != null)
-            return MyHomePage(title: "Seja um Herói", user: user.uid);
+            return MyHomePage(title: "Harmmony", user: user.uid);
           return Login();
         },
       ));
