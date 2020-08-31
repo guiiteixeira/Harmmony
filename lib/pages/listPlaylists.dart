@@ -1,28 +1,28 @@
-import 'package:SejaUmHeroi/models/ong.dart';
-import 'package:SejaUmHeroi/pages/details.dart';
-import 'package:SejaUmHeroi/pages/home.dart';
-import 'package:SejaUmHeroi/resources/config.dart';
+import 'package:Harmmony/models/ong.dart';
+import 'package:Harmmony/pages/details.dart';
+import 'package:Harmmony/pages/home.dart';
+import 'package:Harmmony/resources/config.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:SejaUmHeroi/models/case.dart';
-import 'package:SejaUmHeroi/resources/colors.dart';
+import 'package:Harmmony/models/case.dart';
+import 'package:Harmmony/resources/colors.dart';
 
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 import 'package:flutter/services.dart';
 
-class ListLiked extends StatefulWidget {
-  ListLiked({this.title, this.user});
+class ListPlaylists extends StatefulWidget {
+  ListPlaylists({this.title, this.user});
 
   final String title;
   final String user;
 
   @override
-  _ListLikedState createState() => _ListLikedState();
+  _ListPlaylistsState createState() => _ListPlaylistsState();
 }
 
-class _ListLikedState extends State<ListLiked> {
+class _ListPlaylistsState extends State<ListPlaylists> {
   List<Case> cases = [];
   Color lprimary;
   Color lsecondary;
@@ -188,7 +188,7 @@ class _ListLikedState extends State<ListLiked> {
                           left: 16, right: 16, top: 40, bottom: 20),
                       alignment: Alignment.centerLeft,
                       child: Text(
-                        "Casos favoritos",
+                        "Minhas Playlists",
                         style: TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: fontST,

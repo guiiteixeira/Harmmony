@@ -1,4 +1,4 @@
-import 'package:SejaUmHeroi/resources/colors.dart';
+import 'package:Harmmony/resources/colors.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';

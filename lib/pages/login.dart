@@ -1,7 +1,7 @@
-import 'package:SejaUmHeroi/auth/auth.dart';
-import 'package:SejaUmHeroi/pages/home.dart';
-import 'package:SejaUmHeroi/pages/register.dart';
-import 'package:SejaUmHeroi/resources/colors.dart';
+import 'package:Harmmony/auth/auth.dart';
+import 'package:Harmmony/pages/home.dart';
+import 'package:Harmmony/pages/register.dart';
+import 'package:Harmmony/resources/colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:rflutter_alert/rflutter_alert.dart';

@@ -1,9 +1,9 @@
-import 'package:SejaUmHeroi/pages/home.dart';
-import 'package:SejaUmHeroi/pages/login.dart';
+import 'package:Harmmony/pages/home.dart';
+import 'package:Harmmony/pages/login.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:SejaUmHeroi/auth/auth.dart';
+import 'package:Harmmony/auth/auth.dart';
 
 class Splash extends StatefulWidget {
   @override

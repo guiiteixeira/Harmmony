@@ -1,8 +1,8 @@
-import 'package:SejaUmHeroi/auth/auth.dart';
-import 'package:SejaUmHeroi/pages/home.dart';
-import 'package:SejaUmHeroi/pages/login.dart';
-import 'package:SejaUmHeroi/resources/colors.dart';
-import 'package:SejaUmHeroi/resources/config.dart';
+import 'package:Harmmony/auth/auth.dart';
+import 'package:Harmmony/pages/home.dart';
+import 'package:Harmmony/pages/login.dart';
+import 'package:Harmmony/resources/colors.dart';
+import 'package:Harmmony/resources/config.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';

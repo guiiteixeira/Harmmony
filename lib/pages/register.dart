@@ -1,6 +1,6 @@
-import 'package:SejaUmHeroi/auth/auth.dart';
-import 'package:SejaUmHeroi/pages/home.dart';
-import 'package:SejaUmHeroi/resources/colors.dart';
+import 'package:Harmmony/auth/auth.dart';
+import 'package:Harmmony/pages/home.dart';
+import 'package:Harmmony/resources/colors.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:email_validator/email_validator.dart';

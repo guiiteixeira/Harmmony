@@ -1,6 +1,6 @@
 import 'package:intl/intl.dart';
 import 'dart:ffi';
-import 'package:SejaUmHeroi/models/ong.dart';
+import 'package:Harmmony/models/ong.dart';
 
 class Case {
   String id;

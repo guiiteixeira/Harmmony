@@ -1,5 +1,5 @@
-import 'package:SejaUmHeroi/pages/splash.dart';
-import 'package:SejaUmHeroi/resources/colors.dart';
+import 'package:Harmmony/pages/splash.dart';
+import 'package:Harmmony/resources/colors.dart';
 import 'package:flutter/material.dart';
 
 void main() {

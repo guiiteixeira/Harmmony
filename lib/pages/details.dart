@@ -1,5 +1,5 @@
-import 'package:SejaUmHeroi/models/case.dart';
-import 'package:SejaUmHeroi/resources/config.dart';
+import 'package:Harmmony/models/case.dart';
+import 'package:Harmmony/resources/config.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:rflutter_alert/rflutter_alert.dart';
