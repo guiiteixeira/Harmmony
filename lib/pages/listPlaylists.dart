@@ -63,6 +63,7 @@ class _ListPlaylistsState extends State<ListPlaylists> {
             name: value['name'],
             queue: value['queue'],
             user: value['user']);
+        playlist.setCreationDate(value['creationDate']['date']['time']);
         playlistsAux.add(playlist);
       });
 
@@ -127,14 +128,77 @@ class _ListPlaylistsState extends State<ListPlaylists> {
                     .map((playlist) => Card(
                           margin:
                               EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                          child: Column(
-                            children: <Widget>[Text(playlist.getName())],
+                          child: Container(
+                            width: screenWidth * 0.9,
+                            margin: EdgeInsets.all(8),
+                            alignment: Alignment.centerLeft,
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.start,
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              mainAxisSize: MainAxisSize.max,
+                              children: [
+                                Container(
+                                  margin: EdgeInsets.only(
+                                      top: 8, bottom: 8, left: 8, right: 16),
+                                  child: FaIcon(
+                                    FontAwesomeIcons.music,
+                                    color: Colors.grey.shade400,
+                                  ),
+                                ),
+                                Column(
+                                  children: <Widget>[
+                                    Container(
+                                      width: 200,
+                                      child: Text(
+                                        playlist.getName(),
+                                        style: TextStyle(
+                                          fontSize: fontP,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ),
+                                    Container(
+                                      width: 200,
+                                      child: Text(
+                                        playlist.getCreationDateString(),
+                                        style: TextStyle(fontSize: 12),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.end,
+                                  crossAxisAlignment: CrossAxisAlignment.center,
+                                  mainAxisSize: MainAxisSize.max,
+                                  children: [
+                                    Container(
+                                      constraints: BoxConstraints(minWidth: 70),
+                                      alignment: Alignment.centerRight,
+                                      margin: EdgeInsets.only(
+                                          top: 8, bottom: 8, left: 8, right: 8),
+                                      child: FaIcon(
+                                        FontAwesomeIcons.eye,
+                                        color: Colors.grey.shade400,
+                                        size: 16,
+                                      ),
+                                    )
+                                  ],
+                                )
+                              ],
+                            ),
                           ),
                         ))
                     .toList()
               ].expand((element) => element).toList(),
             ),
           ),
+        ),
+        floatingActionButton: FloatingActionButton(
+          child: FaIcon(
+            FontAwesomeIcons.plus,
+            size: fontP,
+          ),
+          onPressed: () {},
         ),
       ),
       onWillPop: () {

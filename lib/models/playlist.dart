@@ -29,7 +29,11 @@ class Playlist {
   }
 
   getCreationDateString() {
-    DateFormat formatter = DateFormat('dd/MM/yyyy às HH:mm');
+    DateFormat formatter = DateFormat('dd/MM/yyyy \'às\' HH:mm');
     return formatter.format(creationDate);
+  }
+
+  setCreationDate(int millisseconds) {
+    creationDate = DateTime.fromMillisecondsSinceEpoch(millisseconds);
   }
 }
