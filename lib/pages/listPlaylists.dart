@@ -199,74 +199,88 @@ class _ListPlaylistsState extends State<ListPlaylists> {
                       ))
                 ],
                 playlists
-                    .map((playlist) => Card(
-                          margin:
-                              EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                          child: Container(
-                            width: screenWidth * 0.9,
-                            margin: EdgeInsets.all(8),
-                            alignment: Alignment.centerLeft,
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.start,
-                              crossAxisAlignment: CrossAxisAlignment.center,
-                              mainAxisSize: MainAxisSize.max,
-                              children: [
-                                Container(
-                                  margin: EdgeInsets.only(
-                                      top: 8, bottom: 8, left: 8, right: 16),
-                                  child: FaIcon(
-                                    FontAwesomeIcons.music,
-                                    color: Colors.grey.shade400,
+                    .map((playlist) => InkWell(
+                          child: Card(
+                            margin: EdgeInsets.symmetric(
+                                horizontal: 16, vertical: 8),
+                            child: Container(
+                              width: screenWidth * 0.9,
+                              margin: EdgeInsets.all(8),
+                              alignment: Alignment.centerLeft,
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.start,
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                mainAxisSize: MainAxisSize.max,
+                                children: [
+                                  Container(
+                                    margin: EdgeInsets.only(
+                                        top: 8, bottom: 8, left: 8, right: 16),
+                                    child: FaIcon(
+                                      FontAwesomeIcons.music,
+                                      color: Colors.grey.shade400,
+                                    ),
                                   ),
-                                ),
-                                Column(
-                                  children: <Widget>[
-                                    Container(
-                                      width: screenWidth * 0.5,
-                                      child: Text(
-                                        playlist.getName(),
-                                        style: TextStyle(
-                                          fontSize: fontP,
-                                          fontWeight: FontWeight.bold,
+                                  Column(
+                                    children: <Widget>[
+                                      Container(
+                                        width: screenWidth * 0.5,
+                                        child: Text(
+                                          playlist.getName(),
+                                          style: TextStyle(
+                                            fontSize: fontP,
+                                            fontWeight: FontWeight.bold,
+                                          ),
                                         ),
                                       ),
-                                    ),
-                                    Container(
-                                      width: screenWidth * 0.5,
-                                      child: Text(
-                                        playlist.getCreationDateString(),
-                                        style: TextStyle(fontSize: 12),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.end,
-                                  crossAxisAlignment: CrossAxisAlignment.center,
-                                  mainAxisSize: MainAxisSize.max,
-                                  children: [
-                                    Container(
-                                      constraints: BoxConstraints(
-                                          minWidth: screenWidth * 0.21),
-                                      alignment: Alignment.centerRight,
-                                      margin: EdgeInsets.only(
-                                          top: 8, bottom: 8, left: 8, right: 8),
-                                      child: InkWell(
-                                        child: FaIcon(
-                                          FontAwesomeIcons.eye,
-                                          color: Colors.grey.shade400,
-                                          size: 16,
+                                      Container(
+                                        width: screenWidth * 0.5,
+                                        child: Text(
+                                          playlist.getCreationDateString(),
+                                          style: TextStyle(fontSize: 12),
                                         ),
-                                        onTap: () {
-                                          showPlaylistCode(playlist);
-                                        },
                                       ),
-                                    )
-                                  ],
-                                )
-                              ],
+                                    ],
+                                  ),
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.end,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.center,
+                                    mainAxisSize: MainAxisSize.max,
+                                    children: [
+                                      Container(
+                                        constraints: BoxConstraints(
+                                            minWidth: screenWidth * 0.21),
+                                        alignment: Alignment.centerRight,
+                                        margin: EdgeInsets.only(
+                                            top: 8,
+                                            bottom: 8,
+                                            left: 8,
+                                            right: 8),
+                                        child: InkWell(
+                                          child: FaIcon(
+                                            FontAwesomeIcons.eye,
+                                            color: Colors.grey.shade400,
+                                            size: 16,
+                                          ),
+                                          onTap: () {
+                                            showPlaylistCode(playlist);
+                                          },
+                                        ),
+                                      )
+                                    ],
+                                  )
+                                ],
+                              ),
                             ),
                           ),
+                          onTap: () {
+                            Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) =>
+                                      Details(id: playlist.getId()),
+                                ));
+                          },
                         ))
                     .toList()
               ].expand((element) => element).toList(),
