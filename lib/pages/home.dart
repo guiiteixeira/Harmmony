@@ -1,15 +1,15 @@
 import 'dart:developer';
 import 'dart:io';
 
-import 'package:SejaUmHeroi/auth/auth.dart';
-import 'package:SejaUmHeroi/models/case.dart';
-import 'package:SejaUmHeroi/models/ong.dart';
-import 'package:SejaUmHeroi/pages/details.dart';
-import 'package:SejaUmHeroi/pages/listLiked.dart';
-import 'package:SejaUmHeroi/pages/login.dart';
-import 'package:SejaUmHeroi/pages/settings.dart';
-import 'package:SejaUmHeroi/resources/colors.dart';
-import 'package:SejaUmHeroi/resources/config.dart';
+import 'package:Harmmony/auth/auth.dart';
+import 'package:Harmmony/models/case.dart';
+import 'package:Harmmony/models/ong.dart';
+import 'package:Harmmony/pages/details.dart';
+import 'package:Harmmony/pages/listPlaylists.dart';
+import 'package:Harmmony/pages/login.dart';
+import 'package:Harmmony/pages/settings.dart';
+import 'package:Harmmony/resources/colors.dart';
+import 'package:Harmmony/resources/config.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/material.dart';
@@ -383,7 +383,7 @@ class _MyHomePageState extends State<MyHomePage> {
                               Navigator.pushReplacement(
                                   context,
                                   MaterialPageRoute(
-                                    builder: (context) => ListLiked(
+                                    builder: (context) => ListPlaylists(
                                       title: widget.title,
                                       user: widget.user,
                                     ),
