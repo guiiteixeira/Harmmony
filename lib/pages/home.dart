@@ -63,8 +63,6 @@ class _MyHomePageState extends State<MyHomePage> {
     super.initState();
     SystemChrome.setEnabledSystemUIOverlays(SystemUiOverlay.values);
 
-    // getAllCases();
-
     initPreferences();
   }
 
@@ -106,7 +104,7 @@ class _MyHomePageState extends State<MyHomePage> {
                       ),
                       Container(
                         margin:
-                            EdgeInsets.only(left: 16, right: 16, bottom: 20),
+                            EdgeInsets.only(left: 16, right: 16, bottom: 10),
                         alignment: Alignment.centerLeft,
                         child: Text(
                           "Busque uma música e clique sobre ela para adicionar a uma playlist",
@@ -114,38 +112,31 @@ class _MyHomePageState extends State<MyHomePage> {
                               color: Colors.grey.shade700, fontSize: fontP),
                         ),
                       ),
-                      Container(
-                        width: screenWidth,
-                        margin: EdgeInsets.only(top: 20),
-                        child: Text("Buscar Video",
-                            style: TextStyle(
-                                color: secondary, fontWeight: FontWeight.bold)),
-                      ),
                       Row(
                         children: <Widget>[
                           Container(
-                            width: 50,
+                            width: screenWidth * 0.8,
+                            margin: EdgeInsets.only(left: 15),
                             child: TextField(
                               controller: searchString,
                               decoration: InputDecoration(
-                                  // border: InputBorder.none,
-                                  hintText: "Digite aqui o nome do video"),
+                                  hintText: "Buscar música"),
                             ),
                           ),
                           Container(
                             width: 50,
-                            margin: EdgeInsets.only(top: 40, bottom: 40),
-                            child: RaisedButton(
-                              child: Text("Enviar",
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.bold,
-                                  )),
-                              onPressed: () {
-                                _loadVideos(searchString.text);
-                              },
-                              color: primary.shade900,
-                            ),
+                            margin: EdgeInsets.only(top: 5, bottom: 10),
+                            child: Container(
+                              width: buttonWidth,
+                              child: IconButton(
+                                icon: FaIcon(
+                                  FontAwesomeIcons.search,
+                                  color: primary.shade900,
+                                ),
+                                onPressed: () {
+                                  _loadVideos(searchString.text);
+                                },
+                              )),
                           )
                         ],
                       ),
@@ -156,11 +147,8 @@ class _MyHomePageState extends State<MyHomePage> {
                                   horizontal: 16, vertical: 10),
                               child: Row(
                                 children: <Widget>[
-                                  // Column(
-                                  //   children: <Widget>[
                                   Container(
-                                    // width: screenWidth * 0.7,
-                                    margin: EdgeInsets.only(top: 24, left: 20),
+                                    margin: EdgeInsets.only(top: 15, left: 20, bottom: 15),
                                     alignment: Alignment.centerLeft,
                                     child: Image(
                                       width: 150.0,
@@ -175,8 +163,6 @@ class _MyHomePageState extends State<MyHomePage> {
                                         video.title,
                                         style: TextStyle(fontSize: fontP),
                                       )),
-                                  //   ],
-                                  // ),
                                 ],
                               ),
                             ))
