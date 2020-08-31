@@ -9,11 +9,11 @@ class Video {
     this.thumbnailUrl,
   });
 
-  factory Video.fromMap(Map<String, dynamic> snippet) {
+  factory Video.fromMap(Map<String, dynamic> videoItem) {
     return Video(
-      id: snippet['resourceId']['videoId'],
-      title: snippet['title'],
-      thumbnailUrl: snippet['thumbnails']['high']['url'],
+      id: videoItem['id']['videoId'],
+      title: videoItem['snippet']['title'],
+      thumbnailUrl: videoItem['snippet']['thumbnails']['high']['url'],
     );
   }
 }
