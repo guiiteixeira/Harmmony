@@ -8,8 +8,11 @@ class Playlist {
   List<Video> queue;
   String user;
   DateTime creationDate;
+  int nextId;
+  int nextSong;
 
-  Playlist({this.id, this.name, this.queue, this.user}) {
+  Playlist(
+      {this.id, this.name, this.queue, this.user, this.nextId, this.nextSong}) {
     creationDate = DateTime.now();
   }
 
