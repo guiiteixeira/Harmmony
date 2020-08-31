@@ -298,7 +298,7 @@ class _ListPlaylistsState extends State<ListPlaylists> {
                                 context,
                                 MaterialPageRoute(
                                   builder: (context) =>
-                                      Details(id: playlist.getId()),
+                                      Details(playlist: playlist),
                                 ));
                           },
                         ))
