@@ -14,6 +14,7 @@ import 'dart:convert';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 import 'package:flutter/services.dart';
+import 'package:rflutter_alert/rflutter_alert.dart';
 
 class ListPlaylists extends StatefulWidget {
   ListPlaylists({this.title, this.user});
@@ -32,6 +33,79 @@ class _ListPlaylistsState extends State<ListPlaylists> {
   double fontP;
   double fontT;
   double fontST;
+
+  Future<void> _showPlaylistDialog() async {
+    TextEditingController name;
+
+    return showDialog<void>(
+      context: context,
+      barrierDismissible: false, // user must tap button!
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Text('Crie um nome para sua playlist'),
+          content: StatefulBuilder(
+            builder: (context, setStateAlert) {
+              return SingleChildScrollView(
+                child: ListBody(
+                  children: <Widget>[
+                    Container(
+                      width: 100,
+                      child: TextField(
+                        controller: name,
+                        decoration:
+                            InputDecoration(hintText: "Nome da playlist"),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+          actions: <Widget>[
+            FlatButton(
+              child: Text('Cancelar'),
+              onPressed: () {
+                Navigator.pop(context);
+              },
+            ),
+            FlatButton(
+              child: Text('Confirmar'),
+              onPressed: () async {
+                createPlaylist(name.text);
+                Navigator.of(context).pop();
+              },
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void createPlaylist(String name) {
+    Playlist playlist = Playlist(name: name, user: widget.user);
+  }
+
+  void showPlaylistCode(Playlist playlist) {
+    Alert(
+        context: context,
+        title: playlist.getName(),
+        type: AlertType.info,
+        desc: "Este é o código da sua playlist: " + playlist.getId(),
+        buttons: [
+          DialogButton(
+            color: primary,
+            child: Text(
+              "Copiar",
+              style:
+                  TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+            ),
+            onPressed: () {
+              Clipboard.setData(ClipboardData(text: playlist.getId()));
+              Navigator.pop(context);
+            },
+          )
+        ]).show();
+  }
 
   void initPreferences() async {
     final vprimary = await Config.instance().getPrimary();
@@ -148,7 +222,7 @@ class _ListPlaylistsState extends State<ListPlaylists> {
                                 Column(
                                   children: <Widget>[
                                     Container(
-                                      width: 200,
+                                      width: screenWidth * 0.5,
                                       child: Text(
                                         playlist.getName(),
                                         style: TextStyle(
@@ -158,7 +232,7 @@ class _ListPlaylistsState extends State<ListPlaylists> {
                                       ),
                                     ),
                                     Container(
-                                      width: 200,
+                                      width: screenWidth * 0.5,
                                       child: Text(
                                         playlist.getCreationDateString(),
                                         style: TextStyle(fontSize: 12),
@@ -172,14 +246,20 @@ class _ListPlaylistsState extends State<ListPlaylists> {
                                   mainAxisSize: MainAxisSize.max,
                                   children: [
                                     Container(
-                                      constraints: BoxConstraints(minWidth: 70),
+                                      constraints: BoxConstraints(
+                                          minWidth: screenWidth * 0.21),
                                       alignment: Alignment.centerRight,
                                       margin: EdgeInsets.only(
                                           top: 8, bottom: 8, left: 8, right: 8),
-                                      child: FaIcon(
-                                        FontAwesomeIcons.eye,
-                                        color: Colors.grey.shade400,
-                                        size: 16,
+                                      child: InkWell(
+                                        child: FaIcon(
+                                          FontAwesomeIcons.eye,
+                                          color: Colors.grey.shade400,
+                                          size: 16,
+                                        ),
+                                        onTap: () {
+                                          showPlaylistCode(playlist);
+                                        },
                                       ),
                                     )
                                   ],
