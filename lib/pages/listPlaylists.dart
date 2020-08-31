@@ -34,7 +34,7 @@ class _ListPlaylistsState extends State<ListPlaylists> {
   double fontST;
 
   Future<void> _showPlaylistDialog() async {
-    TextEditingController name;
+    TextEditingController name = TextEditingController();
 
     return showDialog<void>(
       context: context,
@@ -71,7 +71,7 @@ class _ListPlaylistsState extends State<ListPlaylists> {
               child: Text('Confirmar'),
               onPressed: () async {
                 createPlaylist(name.text);
-                Navigator.of(context).pop();
+                Navigator.pop(context);
               },
             ),
           ],
@@ -80,9 +80,20 @@ class _ListPlaylistsState extends State<ListPlaylists> {
     );
   }
 
-  void createPlaylist(String name) {
-    Playlist playlist = Playlist(
-        name: name, user: widget.user, queue: [], nextId: 0, nextSong: 0);
+  void createPlaylist(String name) async {
+    Playlist playlist = Playlist(name: name, user: widget.user, queue: []);
+
+    FirebaseDatabase.instance.reference().child("Playlists").push().set({
+      'name': name,
+      'user': playlist.user,
+      'nextId': 0,
+      'nextSong': 0,
+      'creationDate': playlist.getCreationDate()
+    });
+
+    setState(() {
+      playlists.add(playlist);
+    });
   }
 
   void showPlaylistCode(Playlist playlist) {
@@ -301,7 +312,9 @@ class _ListPlaylistsState extends State<ListPlaylists> {
             FontAwesomeIcons.plus,
             size: fontP,
           ),
-          onPressed: () {},
+          onPressed: () {
+            _showPlaylistDialog();
+          },
         ),
       ),
       onWillPop: () {

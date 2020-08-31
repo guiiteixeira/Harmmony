@@ -32,6 +32,10 @@ class Playlist {
     return user;
   }
 
+  getCreationDate() {
+    return creationDate.millisecondsSinceEpoch;
+  }
+
   getCreationDateString() {
     DateFormat formatter = DateFormat('dd/MM/yyyy \'às\' HH:mm');
     return formatter.format(creationDate);
