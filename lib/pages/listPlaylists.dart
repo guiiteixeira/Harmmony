@@ -2,11 +2,14 @@ import 'package:Harmmony/models/ong.dart';
 import 'package:Harmmony/pages/details.dart';
 import 'package:Harmmony/pages/home.dart';
 import 'package:Harmmony/resources/config.dart';
+import 'package:Harmmony/models/playlist.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:Harmmony/models/case.dart';
 import 'package:Harmmony/resources/colors.dart';
+import 'dart:convert';
 
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
@@ -23,7 +26,7 @@ class ListPlaylists extends StatefulWidget {
 }
 
 class _ListPlaylistsState extends State<ListPlaylists> {
-  List<Case> cases = [];
+  List<Playlist> playlists = [];
   Color lprimary;
   Color lsecondary;
   double fontP;
@@ -46,100 +49,25 @@ class _ListPlaylistsState extends State<ListPlaylists> {
     });
   }
 
-  void likeAction(Case casee) async {
-    final result = await Firestore.instance
-        .collection("user_case_relation")
-        .where("case", isEqualTo: casee.id)
-        .where("user", isEqualTo: widget.user)
-        .limit(1)
-        .getDocuments();
-
-    if (result.documents.length > 0) {
-      final document = result.documents[0].data;
-      Firestore.instance
-          .collection("user_case_relation")
-          .document(result.documents[0].documentID)
-          .updateData({
-        'case': document['case'],
-        'lastAccessed': document['lastAccessed'],
-        'liked': !document['liked'],
-        'user': document['user']
+  void getPlaylists() {
+    FirebaseDatabase.instance
+        .reference()
+        .child("Playlists")
+        .once()
+        .then((result) {
+      Map<dynamic, dynamic> values = result.value;
+      List<Playlist> playlistsAux = [];
+      values.forEach((key, value) {
+        Playlist playlist = Playlist(
+            id: key,
+            name: value['name'],
+            queue: value['queue'],
+            user: value['user']);
+        playlistsAux.add(playlist);
       });
-    } else {
-      Firestore.instance.collection("user_case_relation").add({
-        'case': casee.id,
-        'lastAccessed': null,
-        'liked': true,
-        'user': widget.user
-      });
-    }
-
-    setState(() {
-      int index = cases.indexOf(casee);
-      cases[index].setLiked(!cases[index].isLiked());
-    });
-  }
-
-  IconData getLikeIcon(bool liked) {
-    if (liked)
-      return FontAwesomeIcons.solidHeart;
-    else
-      return FontAwesomeIcons.heart;
-  }
-
-  Future<Ong> getOng(String ongId) async {
-    final documentOngSnapshot =
-        await Firestore.instance.collection('ongs').document(ongId).get();
-
-    final documentOng = documentOngSnapshot.data;
-    Ong ong = Ong(
-        city: documentOng["city"],
-        email: documentOng["email"],
-        id: documentOngSnapshot.documentID,
-        name: documentOng["name"],
-        state: documentOng["state"],
-        whatsapp: documentOng["whatsapp"]);
-
-    return ong;
-  }
-
-  Future<Case> getCase(String caseId) async {
-    final documentCaseSnapshot =
-        await Firestore.instance.collection('cases').document(caseId).get();
-
-    final documentCase = documentCaseSnapshot.data;
-    Ong ong = await getOng(documentCase["ong"]);
-
-    return Case(
-        description: documentCase["description"],
-        id: documentCaseSnapshot.documentID,
-        ong: ong,
-        title: documentCase["title"],
-        value: documentCase["valor"].toDouble());
-  }
-
-  void getCases() {
-    Firestore.instance
-        .collection("user_case_relation")
-        .where("user", isEqualTo: widget.user)
-        .where("liked", isEqualTo: true)
-        .getDocuments()
-        .then((result) async {
-      List<DocumentSnapshot> documentSnapshots = result.documents;
-      List<Case> casesAux = [];
-
-      for (final documentSnapshot in documentSnapshots) {
-        Case casee = await getCase(documentSnapshot["case"]);
-        casee.setLiked(documentSnapshot["liked"]);
-        final timestamp = documentSnapshot["lastAccessed"];
-        if (timestamp != null) {
-          casee.setLastAccessed(timestamp.toDate());
-        }
-        casesAux.add(casee);
-      }
 
       setState(() {
-        cases = casesAux;
+        playlists = playlistsAux;
       });
     });
   }
@@ -149,7 +77,7 @@ class _ListPlaylistsState extends State<ListPlaylists> {
     super.initState();
     SystemChrome.setEnabledSystemUIOverlays(SystemUiOverlay.values);
 
-    getCases();
+    getPlaylists();
     initPreferences();
   }
 
@@ -195,120 +123,12 @@ class _ListPlaylistsState extends State<ListPlaylists> {
                             color: lsecondary),
                       ))
                 ],
-                cases
-                    .map((casee) => Card(
+                playlists
+                    .map((playlist) => Card(
                           margin:
                               EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                           child: Column(
-                            children: <Widget>[
-                              Row(
-                                children: <Widget>[
-                                  Container(
-                                      width: screenWidth * 0.7,
-                                      margin:
-                                          EdgeInsets.only(top: 24, left: 20),
-                                      alignment: Alignment.centerLeft,
-                                      child: Text(
-                                        "ONG:",
-                                        style: TextStyle(
-                                            color: lsecondary,
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: fontT),
-                                      )),
-                                  Container(
-                                    alignment: Alignment.centerRight,
-                                    child: IconButton(
-                                        icon: FaIcon(
-                                          getLikeIcon(casee.isLiked()),
-                                          size: 18,
-                                          color: lprimary,
-                                        ),
-                                        onPressed: () {
-                                          likeAction(casee);
-                                        }),
-                                  ),
-                                ],
-                              ),
-                              Container(
-                                  margin: EdgeInsets.only(top: 8, left: 20),
-                                  alignment: Alignment.centerLeft,
-                                  child: Text(
-                                    casee.ong.name,
-                                    style: TextStyle(fontSize: fontP),
-                                  )),
-                              Container(
-                                  margin: EdgeInsets.only(top: 24, left: 20),
-                                  alignment: Alignment.centerLeft,
-                                  child: Text(
-                                    "Caso:",
-                                    style: TextStyle(
-                                        color: lsecondary,
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: fontT),
-                                  )),
-                              Container(
-                                  margin: EdgeInsets.only(top: 8, left: 20),
-                                  alignment: Alignment.centerLeft,
-                                  child: Text(
-                                    casee.title,
-                                    style: TextStyle(fontSize: fontP),
-                                  )),
-                              Container(
-                                  margin: EdgeInsets.only(top: 24, left: 20),
-                                  alignment: Alignment.centerLeft,
-                                  child: Text(
-                                    "Valor:",
-                                    style: TextStyle(
-                                        color: lsecondary,
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: fontT),
-                                  )),
-                              Container(
-                                  margin: EdgeInsets.only(top: 8, left: 20),
-                                  alignment: Alignment.centerLeft,
-                                  child: Text(
-                                    "R\$ " + casee.value.toString(),
-                                    style: TextStyle(fontSize: fontP),
-                                  )),
-                              InkWell(
-                                child: Row(
-                                  children: <Widget>[
-                                    Container(
-                                      width: screenWidth * 0.66,
-                                      margin: EdgeInsets.symmetric(
-                                          horizontal: 20, vertical: 24),
-                                      child: Text(
-                                        "Ver mais detalhes",
-                                        style: TextStyle(
-                                            color: lprimary,
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: fontT),
-                                      ),
-                                    ),
-                                    Container(
-                                      alignment: Alignment.centerRight,
-                                      child: IconButton(
-                                          icon: FaIcon(
-                                            FontAwesomeIcons.arrowRight,
-                                            size: 15,
-                                            color: lprimary,
-                                          ),
-                                          onPressed: () {}),
-                                    ),
-                                  ],
-                                ),
-                                onTap: () {
-                                  Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (context) => Details(
-                                            title: widget.title,
-                                            user: widget.user,
-                                            casee: casee),
-                                      ));
-                                },
-                              ),
-                            ],
+                            children: <Widget>[Text(playlist.getName())],
                           ),
                         ))
                     .toList()
