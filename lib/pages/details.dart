@@ -92,10 +92,10 @@ class _DetailsState extends State<Details> {
     );
   }
 
-    _loadMoreVideos(int index) async {
+  _loadMoreVideos(int index) async {
     _isLoading = true;
     Video moreVideo = await YoutubeService.instance
-        .fetchVideoById(videoId: _playlist.queue[index]);
+        .fetchVideoById(videoId: _playlist.queue.elementAt(index).id);
     setState(() {
       loadedVideos.add(moreVideo);
     });

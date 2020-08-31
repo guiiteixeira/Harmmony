@@ -1,10 +1,11 @@
+import 'package:Harmmony/models/video.dart';
 import 'package:intl/intl.dart';
 import 'dart:ffi';
 
 class Playlist {
   String id;
   String name;
-  String queue;
+  List<Video> queue;
   String user;
   DateTime creationDate;
 
