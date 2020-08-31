@@ -15,6 +15,8 @@ import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:Harmmony/models/video.dart';
+import 'package:Harmmony/services/youtube_service.dart';
 
 class MyHomePage extends StatefulWidget {
   MyHomePage({Key key, this.title, this.user}) : super(key: key);
@@ -28,6 +30,7 @@ class MyHomePage extends StatefulWidget {
 
 class _MyHomePageState extends State<MyHomePage> {
   List<Case> cases = [];
+  List<Video> videos = [];
   Color lprimary;
   Color lsecondary;
   double fontP;
@@ -73,6 +76,14 @@ class _MyHomePageState extends State<MyHomePage> {
       return FontAwesomeIcons.solidHeart;
     else
       return FontAwesomeIcons.heart;
+  }
+
+
+  void _loadVideos() async  {
+    List<Video> videosLoaded =  await YoutubeService.instance.fetchVideosFromSearch("teste");
+    setState(() {
+      videos = videosLoaded;
+    });
   }
 
   Future<Ong> getOng(String ongId) async {
@@ -167,7 +178,9 @@ class _MyHomePageState extends State<MyHomePage> {
     super.initState();
     SystemChrome.setEnabledSystemUIOverlays(SystemUiOverlay.values);
 
-    getAllCases();
+    // getAllCases();
+    _loadVideos();
+
     initPreferences();
   }
 
@@ -219,8 +232,8 @@ class _MyHomePageState extends State<MyHomePage> {
                         ),
                       ),
                     ],
-                    cases
-                        .map((casee) => Card(
+                    videos
+                        .map((video) => Card(
                               margin: EdgeInsets.symmetric(
                                   horizontal: 16, vertical: 8),
                               child: Column(
@@ -239,25 +252,25 @@ class _MyHomePageState extends State<MyHomePage> {
                                                 fontWeight: FontWeight.bold,
                                                 fontSize: fontT),
                                           )),
-                                      Container(
-                                        alignment: Alignment.centerRight,
-                                        child: IconButton(
-                                            icon: FaIcon(
-                                              getLikeIcon(casee.isLiked()),
-                                              size: 18,
-                                              color: lprimary,
-                                            ),
-                                            onPressed: () {
-                                              likeAction(casee);
-                                            }),
-                                      ),
+                                      // Container(
+                                      //   alignment: Alignment.centerRight,
+                                      //   child: IconButton(
+                                      //       icon: FaIcon(
+                                      //         getLikeIcon(casee.isLiked()),
+                                      //         size: 18,
+                                      //         color: lprimary,
+                                      //       ),
+                                      //       onPressed: () {
+                                      //         likeAction(casee);
+                                      //       }),
+                                      // ),
                                     ],
                                   ),
                                   Container(
                                       margin: EdgeInsets.only(top: 8, left: 20),
                                       alignment: Alignment.centerLeft,
                                       child: Text(
-                                        casee.ong.name,
+                                        video.title,
                                         style: TextStyle(fontSize: fontP),
                                       )),
                                   Container(
@@ -274,7 +287,7 @@ class _MyHomePageState extends State<MyHomePage> {
                                   Container(
                                       margin: EdgeInsets.only(top: 8, left: 20),
                                       alignment: Alignment.centerLeft,
-                                      child: Text(casee.title,
+                                      child: Text(video.title,
                                           style: TextStyle(fontSize: fontP))),
                                   Container(
                                       margin:
@@ -287,50 +300,50 @@ class _MyHomePageState extends State<MyHomePage> {
                                             fontWeight: FontWeight.bold,
                                             fontSize: fontT),
                                       )),
-                                  Container(
-                                      margin: EdgeInsets.only(top: 8, left: 20),
-                                      alignment: Alignment.centerLeft,
-                                      child: Text(
-                                          "R\$ " + casee.value.toString(),
-                                          style: TextStyle(fontSize: fontP))),
-                                  InkWell(
-                                    child: Row(
-                                      children: <Widget>[
-                                        Container(
-                                          width: screenWidth * 0.66,
-                                          margin: EdgeInsets.symmetric(
-                                              horizontal: 20, vertical: 24),
-                                          child: Text(
-                                            "Ver mais detalhes",
-                                            style: TextStyle(
-                                                color: lprimary,
-                                                fontWeight: FontWeight.bold,
-                                                fontSize: fontT),
-                                          ),
-                                        ),
-                                        Container(
-                                          alignment: Alignment.centerRight,
-                                          child: IconButton(
-                                              icon: FaIcon(
-                                                FontAwesomeIcons.arrowRight,
-                                                size: 15,
-                                                color: lprimary,
-                                              ),
-                                              onPressed: null),
-                                        ),
-                                      ],
-                                    ),
-                                    onTap: () {
-                                      Navigator.push(
-                                          context,
-                                          MaterialPageRoute(
-                                            builder: (context) => Details(
-                                                title: widget.title,
-                                                user: widget.user,
-                                                casee: casee),
-                                          ));
-                                    },
-                                  ),
+                                  // Container(
+                                  //     margin: EdgeInsets.only(top: 8, left: 20),
+                                  //     alignment: Alignment.centerLeft,
+                                  //     child: Text(
+                                  //         "R\$ " + casee.value.toString(),
+                                  //         style: TextStyle(fontSize: fontP))),
+                                  // InkWell(
+                                  //   child: Row(
+                                  //     children: <Widget>[
+                                  //       Container(
+                                  //         width: screenWidth * 0.66,
+                                  //         margin: EdgeInsets.symmetric(
+                                  //             horizontal: 20, vertical: 24),
+                                  //         child: Text(
+                                  //           "Ver mais detalhes",
+                                  //           style: TextStyle(
+                                  //               color: lprimary,
+                                  //               fontWeight: FontWeight.bold,
+                                  //               fontSize: fontT),
+                                  //         ),
+                                  //       ),
+                                  //       Container(
+                                  //         alignment: Alignment.centerRight,
+                                  //         child: IconButton(
+                                  //             icon: FaIcon(
+                                  //               FontAwesomeIcons.arrowRight,
+                                  //               size: 15,
+                                  //               color: lprimary,
+                                  //             ),
+                                  //             onPressed: null),
+                                  //       ),
+                                  //     ],
+                                  // //   ),
+                                  //   onTap: () {
+                                  //     Navigator.push(
+                                  //         context,
+                                  //         MaterialPageRoute(
+                                  //           builder: (context) => Details(
+                                  //               title: widget.title,
+                                  //               user: widget.user,
+                                  //               casee: casee),
+                                  //         ));
+                                  //   },
+                                  // ),
                                 ],
                               ),
                             ))
