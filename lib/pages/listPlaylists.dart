@@ -1,4 +1,4 @@
-import 'package:Harmmony/models/ong.dart';
+import 'package:Harmmony/models/video.dart';
 import 'package:Harmmony/pages/details.dart';
 import 'package:Harmmony/pages/home.dart';
 import 'package:Harmmony/resources/config.dart';
@@ -7,7 +7,6 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:Harmmony/models/case.dart';
 import 'package:Harmmony/resources/colors.dart';
 import 'dart:convert';
 
@@ -82,7 +81,8 @@ class _ListPlaylistsState extends State<ListPlaylists> {
   }
 
   void createPlaylist(String name) {
-    Playlist playlist = Playlist(name: name, user: widget.user);
+    Playlist playlist = Playlist(
+        name: name, user: widget.user, queue: [], nextId: 0, nextSong: 0);
   }
 
   void showPlaylistCode(Playlist playlist) {
@@ -132,11 +132,20 @@ class _ListPlaylistsState extends State<ListPlaylists> {
       Map<dynamic, dynamic> values = result.value;
       List<Playlist> playlistsAux = [];
       values.forEach((key, value) {
+        List<dynamic> fila = value['queue'];
+        List<Video> videos = [];
+        if (fila != null) {
+          fila.forEach((videoMap) {
+            Video video = Video(
+                id: videoMap['id'],
+                thumbnailUrl: videoMap['thumbnailUrl'],
+                title: videoMap['title']);
+            videos.add(video);
+          });
+        }
+
         Playlist playlist = Playlist(
-            id: key,
-            name: value['name'],
-            queue: value['queue'],
-            user: value['user']);
+            id: key, name: value['name'], queue: videos, user: value['user']);
         playlist.setCreationDate(value['creationDate']);
         playlistsAux.add(playlist);
       });

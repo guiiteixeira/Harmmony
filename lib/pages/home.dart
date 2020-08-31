@@ -2,8 +2,6 @@ import 'dart:developer';
 import 'dart:io';
 
 import 'package:Harmmony/auth/auth.dart';
-import 'package:Harmmony/models/case.dart';
-import 'package:Harmmony/models/ong.dart';
 import 'package:Harmmony/pages/details.dart';
 import 'package:Harmmony/pages/listPlaylists.dart';
 import 'package:Harmmony/pages/login.dart';
@@ -29,7 +27,6 @@ class MyHomePage extends StatefulWidget {
 }
 
 class _MyHomePageState extends State<MyHomePage> {
-  List<Case> cases = [];
   List<Video> videos = [];
   Color lprimary;
   Color lsecondary;
@@ -37,124 +34,12 @@ class _MyHomePageState extends State<MyHomePage> {
   double fontT;
   double fontST;
 
-  void likeAction(Case casee) async {
-    final result = await Firestore.instance
-        .collection("user_case_relation")
-        .where("case", isEqualTo: casee.id)
-        .where("user", isEqualTo: widget.user)
-        .limit(1)
-        .getDocuments();
-
-    if (result.documents.length > 0) {
-      final document = result.documents[0].data;
-      Firestore.instance
-          .collection("user_case_relation")
-          .document(result.documents[0].documentID)
-          .updateData({
-        'case': document['case'],
-        'lastAccessed': document['lastAccessed'],
-        'liked': !document['liked'],
-        'user': document['user']
-      });
-    } else {
-      Firestore.instance.collection("user_case_relation").add({
-        'case': casee.id,
-        'lastAccessed': null,
-        'liked': true,
-        'user': widget.user
-      });
-    }
-
-    setState(() {
-      int index = cases.indexOf(casee);
-      cases[index].setLiked(!cases[index].isLiked());
-    });
-  }
-
-  IconData getLikeIcon(bool liked) {
-    if (liked)
-      return FontAwesomeIcons.solidHeart;
-    else
-      return FontAwesomeIcons.heart;
-  }
-
-
-  void _loadVideos(String searchString) async  {
-    List<Video> videosLoaded =  await YoutubeService.instance.fetchVideosFromSearch(searchString);
+  void _loadVideos(String searchString) async {
+    List<Video> videosLoaded =
+        await YoutubeService.instance.fetchVideosFromSearch(searchString);
     setState(() {
       videos = videosLoaded;
     });
-  }
-
-  Future<Ong> getOng(String ongId) async {
-    final documentOngSnapshot =
-        await Firestore.instance.collection('ongs').document(ongId).get();
-
-    final documentOng = documentOngSnapshot.data;
-    Ong ong = Ong(
-        city: documentOng["city"],
-        email: documentOng["email"],
-        id: documentOngSnapshot.documentID,
-        name: documentOng["name"],
-        state: documentOng["state"],
-        whatsapp: documentOng["whatsapp"]);
-
-    return ong;
-  }
-
-  void getAllCases() {
-    Firestore.instance
-        .collection('cases')
-        .snapshots()
-        .listen((casesSnapshot) async {
-      List<DocumentSnapshot> documentSnapshots = casesSnapshot.documents;
-      List<Case> casesAux = [];
-      for (final documentCaseSnapshot in documentSnapshots) {
-        final documentCase = documentCaseSnapshot.data;
-        Ong ong = await getOng(documentCase["ong"]);
-
-        Case casee = Case(
-            description: documentCase["description"],
-            id: documentCaseSnapshot.documentID,
-            ong: ong,
-            title: documentCase["title"],
-            value: documentCase["valor"].toDouble());
-
-        casesAux.add(casee);
-      }
-
-      casesAux = await getLikes(casesAux);
-
-      setState(() {
-        cases = casesAux;
-      });
-    });
-  }
-
-  Future<List<Case>> getLikes(List<Case> casesAux) async {
-    for (Case casee in casesAux) {
-      final result = await Firestore.instance
-          .collection("user_case_relation")
-          .where("case", isEqualTo: casee.id)
-          .where("user", isEqualTo: widget.user)
-          .limit(1)
-          .getDocuments();
-
-      if (result.documents.length > 0) {
-        final document = result.documents[0].data;
-        casee.setLiked(document["liked"]);
-
-        final timestamp = document["lastAccessed"];
-        if (timestamp != null) {
-          casee.setLastAccessed(timestamp.toDate());
-        }
-      } else {
-        casee.setLiked(false);
-        casee.setLastAccessed(null);
-      }
-    }
-
-    return casesAux;
   }
 
   void initPreferences() async {
@@ -229,7 +114,6 @@ class _MyHomePageState extends State<MyHomePage> {
                               color: Colors.grey.shade700, fontSize: fontP),
                         ),
                       ),
-
                       Container(
                         width: screenWidth,
                         margin: EdgeInsets.only(top: 20),
@@ -237,7 +121,6 @@ class _MyHomePageState extends State<MyHomePage> {
                             style: TextStyle(
                                 color: secondary, fontWeight: FontWeight.bold)),
                       ),
-
                       Row(
                         children: <Widget>[
                           Container(
@@ -249,7 +132,6 @@ class _MyHomePageState extends State<MyHomePage> {
                                   hintText: "Digite aqui o nome do video"),
                             ),
                           ),
-
                           Container(
                             width: 50,
                             margin: EdgeInsets.only(top: 40, bottom: 40),
@@ -267,8 +149,6 @@ class _MyHomePageState extends State<MyHomePage> {
                           )
                         ],
                       ),
-
-
                     ],
                     videos
                         .map((video) => Card(
@@ -278,28 +158,25 @@ class _MyHomePageState extends State<MyHomePage> {
                                 children: <Widget>[
                                   // Column(
                                   //   children: <Widget>[
-                                      Container(
-                                        // width: screenWidth * 0.7,
-                                        margin: EdgeInsets.only(
-                                            top: 24, left: 20),
-                                        alignment: Alignment.centerLeft,
-                                        child: Image(
-                                          width: 150.0,
-                                          image: NetworkImage(video.thumbnailUrl),
-                                        ),
-                                      ),
-                                      Container(
-                                        margin: EdgeInsets.only(top: 8, left: 20),
-                                        alignment: Alignment.centerLeft,
-                                        width: 150,
-                                        child: Text(
-                                          video.title,
-                                          style: TextStyle(fontSize: fontP),
-                                        )
-                                      ),
+                                  Container(
+                                    // width: screenWidth * 0.7,
+                                    margin: EdgeInsets.only(top: 24, left: 20),
+                                    alignment: Alignment.centerLeft,
+                                    child: Image(
+                                      width: 150.0,
+                                      image: NetworkImage(video.thumbnailUrl),
+                                    ),
+                                  ),
+                                  Container(
+                                      margin: EdgeInsets.only(top: 8, left: 20),
+                                      alignment: Alignment.centerLeft,
+                                      width: 150,
+                                      child: Text(
+                                        video.title,
+                                        style: TextStyle(fontSize: fontP),
+                                      )),
                                   //   ],
                                   // ),
-
                                 ],
                               ),
                             ))
