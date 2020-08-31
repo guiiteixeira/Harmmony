@@ -5,6 +5,10 @@ import 'package:http/http.dart' as http;
 
 class YoutubeService {
 
+  YoutubeService._instantiate();
+
+  static final YoutubeService instance = YoutubeService._instantiate();
+
   final String _baseUrl = 'www.googleapis.com';
   final String API_KEY = 'AIzaSyBXgIgfWEH63aclDeBBITCdW-vaeYuMMAo';
 
