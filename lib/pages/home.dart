@@ -54,10 +54,10 @@ class _MyHomePageState extends State<MyHomePage> {
       Map<dynamic, dynamic> values = result.value;
       List<Playlist> playlistsAux = [];
       values.forEach((key, value) {
-        Map<dynamic, dynamic> fila = value['queue'];
+        List<dynamic> fila = value['queue'];
         List<Video> videos = [];
         if (fila != null) {
-          fila.forEach((key, videoMap) {
+          fila.forEach((videoMap) {
             Video video = Video(
                 id: videoMap['id'],
                 thumbnailUrl: videoMap['thumbnailUrl'],
@@ -95,42 +95,48 @@ class _MyHomePageState extends State<MyHomePage> {
                   children: <Widget>[
                     Container(
                       width: 100,
-                      child: Column(
-                        children: [
-                          DropdownButton(
-                            hint: Text("Selecionar"),
-                            items: [playlists.map((playlist) => DropdownMenuItem(
-                              child: Container(
-                                child: Text(playlist.getName()),
-                                width: 200),
-                                value: playlist.getId(),
-                              ),
-                            ).toList(), [
+                      child: Column(children: [
+                        DropdownButton(
+                          hint: Text("Selecionar"),
+                          items: [
+                            playlists
+                                .map(
+                                  (playlist) => DropdownMenuItem(
+                                    child: Container(
+                                        child: Text(playlist.getName()),
+                                        width: 200),
+                                    value: playlist.getId(),
+                                  ),
+                                )
+                                .toList(),
+                            [
                               DropdownMenuItem(
-                              child: Container(
-                                child: Text("Digitar ID Playlist"),
-                                width: 200),
+                                child: Container(
+                                    child: Text("Digitar ID Playlist"),
+                                    width: 200),
                                 value: "other",
-                              )]
-                            ].expand((x) => x).toList(),
-                            onChanged: (newValue) async {
-                              setStateAlert(() {
-                                playlistId = newValue;
-                                newValue == "other" ? opacityIdPlaylist = 1 : opacityIdPlaylist = 0;
-                              });
-                            },
-                            value: playlistId,
+                              )
+                            ]
+                          ].expand((x) => x).toList(),
+                          onChanged: (newValue) async {
+                            setStateAlert(() {
+                              playlistId = newValue;
+                              newValue == "other"
+                                  ? opacityIdPlaylist = 1
+                                  : opacityIdPlaylist = 0;
+                            });
+                          },
+                          value: playlistId,
+                        ),
+                        Opacity(
+                          opacity: opacityIdPlaylist,
+                          child: TextField(
+                            controller: controller,
+                            decoration:
+                                InputDecoration(hintText: "ID da Playlist"),
                           ),
-
-                          Opacity(
-                            opacity: opacityIdPlaylist,
-                            child: TextField(
-                              controller: controller,
-                              decoration: InputDecoration(hintText: "ID da Playlist"),  
-                            ),
-                          )
-                        ]
-                      ),
+                        )
+                      ]),
                     )
                   ],
                 ),
@@ -141,7 +147,7 @@ class _MyHomePageState extends State<MyHomePage> {
             FlatButton(
               child: Text('Confirmar'),
               onPressed: () async {
-                if(playlistId == "other") {
+                if (playlistId == "other") {
                   addToPlaylist(controller.text, video);
                 } else {
                   addToPlaylist(playlistId, video);
@@ -156,38 +162,44 @@ class _MyHomePageState extends State<MyHomePage> {
   }
 
   void addToPlaylist(String idPlaylist, Video video) {
-    FirebaseDatabase.instance.reference().child("Playlists").child(idPlaylist)
-    .once().then((result) {
+    FirebaseDatabase.instance
+        .reference()
+        .child("Playlists")
+        .child(idPlaylist)
+        .once()
+        .then((result) {
+      Map<dynamic, dynamic> value = result.value;
 
-        Map<dynamic, dynamic> value = result.value;
+      List<dynamic> fila = value['queue'];
+      List<Video> videos = [];
+      if (fila != null) {
+        fila.forEach((videoMap) {
+          Video video = Video(
+              id: videoMap['id'],
+              thumbnailUrl: videoMap['thumbnailUrl'],
+              title: videoMap['title']);
+          videos.add(video);
+        });
+      }
 
-        Map<dynamic, dynamic> fila = value['queue'];
-        List<Video> videos = [];
-        if (fila != null) {
-          fila.forEach((key, videoMap) {
-            Video video = Video(
-                id: videoMap['id'],
-                thumbnailUrl: videoMap['thumbnailUrl'],
-                title: videoMap['title']);
-            videos.add(video);
-          });
-        }
+      Playlist playlist = Playlist(
+          id: idPlaylist,
+          name: value['name'],
+          queue: videos,
+          user: value['user'],
+          nextId: value['nextId'],
+          nextSong: value['nextSong']);
+      playlist.setCreationDate(value['creationDate']);
 
-        Playlist playlist = Playlist(
-            id: idPlaylist, name: value['name'], queue: videos, user: value['user'], nextId: value['nextId'], nextSong: value['nextSong']);
-        playlist.setCreationDate(value['creationDate']);
-
-        if(fila == null) {
-          criarFila(playlist, video);
-        } else {
-          adicionarNaFila(playlist, video);
-        }
-
+      if (fila == null) {
+        criarFila(playlist, video);
+      } else {
+        adicionarNaFila(playlist, video);
+      }
     });
   }
 
   void criarFila(Playlist playlist, Video video) {
-
     playlist.queue = [];
     playlist.queue.add(video);
 
@@ -199,15 +211,23 @@ class _MyHomePageState extends State<MyHomePage> {
     salvarPlaylist(playlist);
   }
 
-  void salvarPlaylist (Playlist playlist) {
+  void salvarPlaylist(Playlist playlist) {
+    List<dynamic> fila = [];
 
-    Map<dynamic, dynamic> fila = {};
+    for (int i = 0; i < playlist.queue.length; i++) {
+      Video value = playlist.queue.elementAt(i);
+      fila.add({
+        "id": value.id,
+        "thumbnailUrl": value.thumbnailUrl,
+        "title": value.title
+      });
+    }
 
-    playlist.queue.asMap().map((key, value) {
-      return fila.putIfAbsent(key, () => { "id": value.id, "thumbnailUrl": value.thumbnailUrl, "title": value.title});
-    });
-
-    FirebaseDatabase.instance.reference().child("Playlists").child(playlist.id).set({
+    FirebaseDatabase.instance
+        .reference()
+        .child("Playlists")
+        .child(playlist.id)
+        .set({
       'name': playlist.name,
       'user': playlist.user,
       'nextId': playlist.nextId + 1,
@@ -295,57 +315,57 @@ class _MyHomePageState extends State<MyHomePage> {
                             margin: EdgeInsets.only(left: 15),
                             child: TextField(
                               controller: searchString,
-                              decoration: InputDecoration(
-                                  hintText: "Buscar música"),
+                              decoration:
+                                  InputDecoration(hintText: "Buscar música"),
                             ),
                           ),
                           Container(
                             width: 50,
                             margin: EdgeInsets.only(top: 5, bottom: 10),
                             child: Container(
-                              width: buttonWidth,
-                              child: IconButton(
-                                icon: FaIcon(
-                                  FontAwesomeIcons.search,
-                                  color: primary.shade900,
-                                ),
-                                onPressed: () {
-                                  FocusScope.of(context).unfocus();
-                                  _loadVideos(searchString.text);
-                                },
-                              )),
+                                width: buttonWidth,
+                                child: IconButton(
+                                  icon: FaIcon(
+                                    FontAwesomeIcons.search,
+                                    color: primary.shade900,
+                                  ),
+                                  onPressed: () {
+                                    FocusScope.of(context).unfocus();
+                                    _loadVideos(searchString.text);
+                                  },
+                                )),
                           )
                         ],
                       ),
                     ],
                     videos
                         .map((video) => Card(
-                              margin: EdgeInsets.symmetric(
-                                  horizontal: 16, vertical: 10),
-                              child:  InkWell(
-                                onTap: () => _addVideoDialog(video),
-                                child: Row(
-                                  children: <Widget>[
-                                    Container(
-                                      margin: EdgeInsets.only(top: 15, left: 20, bottom: 15),
-                                      alignment: Alignment.centerLeft,
-                                      child: Image(
-                                        width: 150.0,
-                                        image: NetworkImage(video.thumbnailUrl),
-                                      ),
+                            margin: EdgeInsets.symmetric(
+                                horizontal: 16, vertical: 10),
+                            child: InkWell(
+                              onTap: () => _addVideoDialog(video),
+                              child: Row(
+                                children: <Widget>[
+                                  Container(
+                                    margin: EdgeInsets.only(
+                                        top: 15, left: 20, bottom: 15),
+                                    alignment: Alignment.centerLeft,
+                                    child: Image(
+                                      width: 150.0,
+                                      image: NetworkImage(video.thumbnailUrl),
                                     ),
-                                    Container(
-                                        margin: EdgeInsets.only(top: 8, left: 20),
-                                        alignment: Alignment.centerLeft,
-                                        width: 150,
-                                        child: Text(
-                                          video.title,
-                                          style: TextStyle(fontSize: fontP),
-                                        )),
-                                  ],
-                                ),
-                              )
-                            ))
+                                  ),
+                                  Container(
+                                      margin: EdgeInsets.only(top: 8, left: 20),
+                                      alignment: Alignment.centerLeft,
+                                      width: 150,
+                                      child: Text(
+                                        video.title,
+                                        style: TextStyle(fontSize: fontP),
+                                      )),
+                                ],
+                              ),
+                            )))
                         .toList()
                   ].expand((element) => element).toList(),
                 ),
