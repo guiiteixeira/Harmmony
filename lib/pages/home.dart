@@ -2,6 +2,7 @@ import 'dart:developer';
 import 'dart:io';
 
 import 'package:Harmmony/auth/auth.dart';
+import 'package:Harmmony/models/playlist.dart';
 import 'package:Harmmony/pages/details.dart';
 import 'package:Harmmony/pages/listPlaylists.dart';
 import 'package:Harmmony/pages/login.dart';
@@ -33,12 +34,186 @@ class _MyHomePageState extends State<MyHomePage> {
   double fontP;
   double fontT;
   double fontST;
+  String playlistId;
+  List<Playlist> playlists = [];
 
   void _loadVideos(String searchString) async {
     List<Video> videosLoaded =
         await YoutubeService.instance.fetchVideosFromSearch(searchString);
     setState(() {
       videos = videosLoaded;
+    });
+  }
+
+  void getPlaylists() {
+    FirebaseDatabase.instance
+        .reference()
+        .child("Playlists")
+        .once()
+        .then((result) {
+      Map<dynamic, dynamic> values = result.value;
+      List<Playlist> playlistsAux = [];
+      values.forEach((key, value) {
+        Map<dynamic, dynamic> fila = value['queue'];
+        List<Video> videos = [];
+        if (fila != null) {
+          fila.forEach((key, videoMap) {
+            Video video = Video(
+                id: videoMap['id'],
+                thumbnailUrl: videoMap['thumbnailUrl'],
+                title: videoMap['title']);
+            videos.add(video);
+          });
+        }
+
+        Playlist playlist = Playlist(
+            id: key, name: value['name'], queue: videos, user: value['user']);
+        playlist.setCreationDate(value['creationDate']);
+        playlistsAux.add(playlist);
+      });
+
+      setState(() {
+        playlists = playlistsAux;
+      });
+    });
+  }
+
+  Future<void> _addVideoDialog(Video video) async {
+    TextEditingController controller = TextEditingController();
+    double opacityIdPlaylist = 0;
+
+    return showDialog<void>(
+      context: context,
+      barrierDismissible: false, // user must tap button!
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Text('Adicionar música à playlist'),
+          content: StatefulBuilder(
+            builder: (context, setStateAlert) {
+              return SingleChildScrollView(
+                child: ListBody(
+                  children: <Widget>[
+                    Container(
+                      width: 100,
+                      child: Column(
+                        children: [
+                          DropdownButton(
+                            hint: Text("Selecionar"),
+                            items: [playlists.map((playlist) => DropdownMenuItem(
+                              child: Container(
+                                child: Text(playlist.getName()),
+                                width: 200),
+                                value: playlist.getId(),
+                              ),
+                            ).toList(), [
+                              DropdownMenuItem(
+                              child: Container(
+                                child: Text("Digitar ID Playlist"),
+                                width: 200),
+                                value: "other",
+                              )]
+                            ].expand((x) => x).toList(),
+                            onChanged: (newValue) async {
+                              setStateAlert(() {
+                                playlistId = newValue;
+                                newValue == "other" ? opacityIdPlaylist = 1 : opacityIdPlaylist = 0;
+                              });
+                            },
+                            value: playlistId,
+                          ),
+
+                          Opacity(
+                            opacity: opacityIdPlaylist,
+                            child: TextField(
+                              controller: controller,
+                              decoration: InputDecoration(hintText: "ID da Playlist"),  
+                            ),
+                          )
+                        ]
+                      ),
+                    )
+                  ],
+                ),
+              );
+            },
+          ),
+          actions: <Widget>[
+            FlatButton(
+              child: Text('Confirmar'),
+              onPressed: () async {
+                if(playlistId == "other") {
+                  addToPlaylist(controller.text, video);
+                } else {
+                  addToPlaylist(playlistId, video);
+                }
+                Navigator.of(context).pop();
+              },
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void addToPlaylist(String idPlaylist, Video video) {
+    FirebaseDatabase.instance.reference().child("Playlists").child(idPlaylist)
+    .once().then((result) {
+
+        Map<dynamic, dynamic> value = result.value;
+
+        Map<dynamic, dynamic> fila = value['queue'];
+        List<Video> videos = [];
+        if (fila != null) {
+          fila.forEach((key, videoMap) {
+            Video video = Video(
+                id: videoMap['id'],
+                thumbnailUrl: videoMap['thumbnailUrl'],
+                title: videoMap['title']);
+            videos.add(video);
+          });
+        }
+
+        Playlist playlist = Playlist(
+            id: idPlaylist, name: value['name'], queue: videos, user: value['user'], nextId: value['nextId'], nextSong: value['nextSong']);
+        playlist.setCreationDate(value['creationDate']);
+
+        if(fila == null) {
+          criarFila(playlist, video);
+        } else {
+          adicionarNaFila(playlist, video);
+        }
+
+    });
+  }
+
+  void criarFila(Playlist playlist, Video video) {
+
+    playlist.queue = [];
+    playlist.queue.add(video);
+
+    salvarPlaylist(playlist);
+  }
+
+  void adicionarNaFila(Playlist playlist, Video video) {
+    playlist.queue.add(video);
+    salvarPlaylist(playlist);
+  }
+
+  void salvarPlaylist (Playlist playlist) {
+
+    Map<dynamic, dynamic> fila = {};
+
+    playlist.queue.asMap().map((key, value) {
+      return fila.putIfAbsent(key, () => { "id": value.id, "thumbnailUrl": value.thumbnailUrl, "title": value.title});
+    });
+
+    FirebaseDatabase.instance.reference().child("Playlists").child(playlist.id).set({
+      'name': playlist.name,
+      'user': playlist.user,
+      'nextId': playlist.nextId + 1,
+      'nextSong': playlist.nextSong,
+      'creationDate': playlist.getCreationDate(),
+      'queue': fila
     });
   }
 
@@ -64,6 +239,7 @@ class _MyHomePageState extends State<MyHomePage> {
     SystemChrome.setEnabledSystemUIOverlays(SystemUiOverlay.values);
 
     initPreferences();
+    getPlaylists();
   }
 
   @override
@@ -134,6 +310,7 @@ class _MyHomePageState extends State<MyHomePage> {
                                   color: primary.shade900,
                                 ),
                                 onPressed: () {
+                                  FocusScope.of(context).unfocus();
                                   _loadVideos(searchString.text);
                                 },
                               )),
@@ -145,26 +322,29 @@ class _MyHomePageState extends State<MyHomePage> {
                         .map((video) => Card(
                               margin: EdgeInsets.symmetric(
                                   horizontal: 16, vertical: 10),
-                              child: Row(
-                                children: <Widget>[
-                                  Container(
-                                    margin: EdgeInsets.only(top: 15, left: 20, bottom: 15),
-                                    alignment: Alignment.centerLeft,
-                                    child: Image(
-                                      width: 150.0,
-                                      image: NetworkImage(video.thumbnailUrl),
-                                    ),
-                                  ),
-                                  Container(
-                                      margin: EdgeInsets.only(top: 8, left: 20),
+                              child:  InkWell(
+                                onTap: () => _addVideoDialog(video),
+                                child: Row(
+                                  children: <Widget>[
+                                    Container(
+                                      margin: EdgeInsets.only(top: 15, left: 20, bottom: 15),
                                       alignment: Alignment.centerLeft,
-                                      width: 150,
-                                      child: Text(
-                                        video.title,
-                                        style: TextStyle(fontSize: fontP),
-                                      )),
-                                ],
-                              ),
+                                      child: Image(
+                                        width: 150.0,
+                                        image: NetworkImage(video.thumbnailUrl),
+                                      ),
+                                    ),
+                                    Container(
+                                        margin: EdgeInsets.only(top: 8, left: 20),
+                                        alignment: Alignment.centerLeft,
+                                        width: 150,
+                                        child: Text(
+                                          video.title,
+                                          style: TextStyle(fontSize: fontP),
+                                        )),
+                                  ],
+                                ),
+                              )
                             ))
                         .toList()
                   ].expand((element) => element).toList(),
