@@ -91,9 +91,7 @@ class _ListPlaylistsState extends State<ListPlaylists> {
       'creationDate': playlist.getCreationDate()
     });
 
-    setState(() {
-      playlists.add(playlist);
-    });
+    getPlaylists();
   }
 
   void showPlaylistCode(Playlist playlist) {
@@ -138,6 +136,8 @@ class _ListPlaylistsState extends State<ListPlaylists> {
     FirebaseDatabase.instance
         .reference()
         .child("Playlists")
+        .orderByChild("user")
+        .equalTo(widget.user)
         .once()
         .then((result) {
       Map<dynamic, dynamic> values = result.value;
