@@ -37,7 +37,7 @@ class _VideoScreenState extends State<VideoScreen> {
         .set({
       'name': playlist.name,
       'user': playlist.user,
-      'nextId': playlist.nextId + 1,
+      'nextId': playlist.nextId,
       'nextSong': playlist.nextSong,
       'creationDate': playlist.getCreationDate(),
       'queue': fila
@@ -48,6 +48,8 @@ class _VideoScreenState extends State<VideoScreen> {
   void initState() {
     super.initState();
     playlist = widget.playlist;
+    playlist.nextSong = playlist.nextSong + 1;
+    salvarPlaylist(playlist);
     _controller = YoutubePlayerController(
       initialVideoId: playlist.queue.elementAt(playlist.nextSong).id,
       flags: YoutubePlayerFlags(
@@ -59,28 +61,60 @@ class _VideoScreenState extends State<VideoScreen> {
 
   @override
   Widget build(BuildContext context) {
+    double screenWidth = MediaQuery.of(context).size.width;
+    int count = 0;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(playlist.queue.elementAt(playlist.nextSong).title),
-      ),
-      body: YoutubePlayer(
-        controller: _controller,
-        showVideoProgressIndicator: true,
-        onReady: () {
-          print('Player is ready.');
-        },
-        onEnded: (_) {
-          setState(() {
-            _controller.load(playlist.queue.elementAt(playlist.nextSong).id);
-            if ((playlist.nextSong + 1) == playlist.queue.length) {
-              playlist.nextSong = 0;
-            } else {
-              playlist.nextSong = playlist.nextSong + 1;
-            }
-            salvarPlaylist(playlist);
-          });
-        },
-      ),
-    );
+        appBar: AppBar(
+          title: Text(playlist.queue.elementAt(playlist.nextSong).title),
+        ),
+        body: Column(
+            children: [
+          [
+            YoutubePlayer(
+              controller: _controller,
+              showVideoProgressIndicator: true,
+              onReady: () {
+                print('Player is ready.');
+              },
+              onEnded: (_) {
+                setState(() {
+                  _controller
+                      .load(playlist.queue.elementAt(playlist.nextSong).id);
+                  if ((playlist.nextSong + 1) == playlist.queue.length) {
+                    playlist.nextSong = 0;
+                  } else {
+                    playlist.nextSong = playlist.nextSong + 1;
+                  }
+                  salvarPlaylist(playlist);
+                });
+              },
+            ),
+          ],
+          playlist.queue.map((Video video) {
+            count += 1;
+
+            return Card(
+              child: Container(
+                margin: EdgeInsets.only(top: 10),
+                width: screenWidth * 0.9,
+                child: Row(
+                  children: [
+                    Container(
+                      margin: EdgeInsets.all(5),
+                      child: Text(
+                        count.toString(),
+                        style: TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 16),
+                      ),
+                    ),
+                    Container(
+                      child: Text(video.title),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }).toList()
+        ].expand((element) => element).toList()));
   }
 }

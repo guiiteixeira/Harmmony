@@ -160,7 +160,8 @@ class _ListPlaylistsState extends State<ListPlaylists> {
             name: value['name'],
             queue: videos,
             user: value['user'],
-            nextSong: value['nextSong']);
+            nextSong: value['nextSong'],
+            nextId: value['nextId']);
         playlist.setCreationDate(value['creationDate']);
         playlistsAux.add(playlist);
       });
