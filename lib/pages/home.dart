@@ -48,6 +48,8 @@ class _MyHomePageState extends State<MyHomePage> {
     FirebaseDatabase.instance
         .reference()
         .child("Playlists")
+        .orderByChild("user")
+        .equalTo(widget.user)
         .once()
         .then((result) {
       Map<dynamic, dynamic> values = result.value;
