@@ -18,6 +18,13 @@ class _VideoScreenState extends State<VideoScreen> {
 
   Playlist playlist;
 
+  String getTitle(String title) {
+    if (title.length > 44) {
+      return title.substring(0, 42) + "..";
+    } else
+      return title;
+  }
+
   void salvarPlaylist(Playlist playlist) {
     List<dynamic> fila = [];
 
@@ -108,7 +115,7 @@ class _VideoScreenState extends State<VideoScreen> {
                       ),
                     ),
                     Container(
-                      child: Text(video.title),
+                      child: Text(getTitle(video.title)),
                     ),
                   ],
                 ),
