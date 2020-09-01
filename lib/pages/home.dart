@@ -407,7 +407,7 @@ class _MyHomePageState extends State<MyHomePage> {
                         width: buttonWidth,
                         child: IconButton(
                             icon: FaIcon(
-                              FontAwesomeIcons.solidHeart,
+                              FontAwesomeIcons.listAlt,
                               color: Colors.white,
                             ),
                             onPressed: () {
