@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'package:Harmmony/auth/auth.dart';
 import 'package:Harmmony/models/playlist.dart';
-import 'package:Harmmony/pages/details.dart';
 import 'package:Harmmony/pages/listPlaylists.dart';
 import 'package:Harmmony/pages/login.dart';
 import 'package:Harmmony/pages/settings.dart';

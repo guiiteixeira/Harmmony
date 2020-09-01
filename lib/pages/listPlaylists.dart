@@ -1,6 +1,6 @@
 import 'package:Harmmony/models/video.dart';
-import 'package:Harmmony/pages/details.dart';
 import 'package:Harmmony/pages/home.dart';
+import 'package:Harmmony/pages/video_screen.dart';
 import 'package:Harmmony/resources/config.dart';
 import 'package:Harmmony/models/playlist.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -156,7 +156,11 @@ class _ListPlaylistsState extends State<ListPlaylists> {
         }
 
         Playlist playlist = Playlist(
-            id: key, name: value['name'], queue: videos, user: value['user']);
+            id: key,
+            name: value['name'],
+            queue: videos,
+            user: value['user'],
+            nextSong: value['nextSong']);
         playlist.setCreationDate(value['creationDate']);
         playlistsAux.add(playlist);
       });
@@ -298,7 +302,7 @@ class _ListPlaylistsState extends State<ListPlaylists> {
                                 context,
                                 MaterialPageRoute(
                                   builder: (context) =>
-                                      Details(playlist: playlist),
+                                      VideoScreen(playlist: playlist),
                                 ));
                           },
                         ))
