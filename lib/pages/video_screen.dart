@@ -87,7 +87,7 @@ class _VideoScreenState extends State<VideoScreen> {
                 setState(() {
                   _controller
                       .load(playlist.queue.elementAt(playlist.nextSong).id);
-                  if ((playlist.nextSong + 1) == playlist.queue.length) {
+                  if ((playlist.nextSong + 1) >= playlist.queue.length) {
                     playlist.nextSong = 0;
                   } else {
                     playlist.nextSong = playlist.nextSong + 1;
