@@ -1,74 +1,26 @@
 {
   "project_info": {
-    "project_number": "727444295831",
-    "firebase_url": "https://harmmony-3bfe8.firebaseio.com",
-    "project_id": "harmmony-3bfe8",
-    "storage_bucket": "harmmony-3bfe8.appspot.com"
+    "project_number": "536558100366",
+    "project_id": "harmmony-81930",
+    "storage_bucket": "harmmony-81930.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:727444295831:android:07195090e80acc245099d2",
+        "mobilesdk_app_id": "1:536558100366:android:5648890f30ef58dd168edf",
         "android_client_info": {
           "package_name": "com.example.flutter.harmmony"
         }
       },
-      "oauth_client": [
-        {
-          "client_id": "727444295831-mo7athhkpboru58g2v44k88i1c1ui8hb.apps.googleusercontent.com",
-          "client_type": 3
-        }
-      ],
+      "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyBXgIgfWEH63aclDeBBITCdW-vaeYuMMAo"
+          "current_key": "AIzaSyDeK4w9I3LKp2U7yWRvh75oTTN--yq9mE0"
         }
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": [
-            {
-              "client_id": "727444295831-mo7athhkpboru58g2v44k88i1c1ui8hb.apps.googleusercontent.com",
-              "client_type": 3
-            }
-          ]
-        }
-      }
-    },
-    {
-      "client_info": {
-        "mobilesdk_app_id": "1:727444295831:android:13c3c6a65bcbec53",
-        "android_client_info": {
-          "package_name": "com.example.myapplication"
-        }
-      },
-      "oauth_client": [
-        {
-          "client_id": "727444295831-fl2ljmfa2vhi8nrtpkitirdcf855dn4j.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.example.myapplication",
-            "certificate_hash": "6dd9cc2453741ece94d1f6416d00eeb26cdefb02"
-          }
-        },
-        {
-          "client_id": "727444295831-mo7athhkpboru58g2v44k88i1c1ui8hb.apps.googleusercontent.com",
-          "client_type": 3
-        }
-      ],
-      "api_key": [
-        {
-          "current_key": "AIzaSyBXgIgfWEH63aclDeBBITCdW-vaeYuMMAo"
-        }
-      ],
-      "services": {
-        "appinvite_service": {
-          "other_platform_oauth_client": [
-            {
-              "client_id": "727444295831-mo7athhkpboru58g2v44k88i1c1ui8hb.apps.googleusercontent.com",
-              "client_type": 3
-            }
-          ]
+          "other_platform_oauth_client": []
         }
       }
     }
