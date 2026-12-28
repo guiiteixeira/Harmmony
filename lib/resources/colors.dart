@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
-MaterialColor primary = MaterialColor(0xffEA6248, {
+const MaterialColor primary = MaterialColor(0xffEA6248, <int, Color>{
   50: Color.fromRGBO(234, 98, 72, 0.91),
   100: Color.fromRGBO(234, 98, 72, 0.92),
   200: Color.fromRGBO(234, 98, 72, 0.93),
@@ -10,9 +10,9 @@ MaterialColor primary = MaterialColor(0xffEA6248, {
   600: Color.fromRGBO(234, 98, 72, 0.97),
   700: Color.fromRGBO(234, 98, 72, 0.98),
   800: Color.fromRGBO(234, 98, 72, 0.99),
-  900: Color.fromRGBO(234, 98, 72, 1)
+  900: Color.fromRGBO(234, 98, 72, 1),
 });
 
-Color secondary = Color(0xffEA6248);
+const Color secondary = Color(0xffEA6248);
 
-Color star = Color(0xffEA6248);
+const Color star = Color(0xffEA6248);

@@ -41,3 +41,14 @@ app.*.map.json
 
 # Exceptions to above rules.
 !/packages/flutter_tools/test/data/dart_dependencies_test/**/.packages
+
+# Visual Studio / VS Code local state
+.vs/
+
+# Flutter (current template additions)
+.flutter-plugins-dependencies
+**/ios/Flutter/.last_build_id
+.dart_tool/
+
+# Generated iOS ephemeral files
+ios/Flutter/ephemeral/

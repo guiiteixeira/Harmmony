@@ -1,250 +1,228 @@
-import 'dart:developer';
-import 'dart:io';
-
-import 'package:Harmmony/auth/auth.dart';
-import 'package:Harmmony/models/playlist.dart';
-import 'package:Harmmony/pages/listPlaylists.dart';
-import 'package:Harmmony/pages/login.dart';
-import 'package:Harmmony/pages/settings.dart';
-import 'package:Harmmony/resources/colors.dart';
-import 'package:Harmmony/resources/config.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_database/firebase_database.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:Harmmony/models/video.dart';
-import 'package:Harmmony/services/youtube_service.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../models/playlist.dart';
+import '../models/video.dart';
+import '../resources/colors.dart';
+import '../resources/config.dart';
+import '../services/app_mode.dart';
+import '../services/app_services.dart';
+import '../services/demo_services.dart';
+import '../services/youtube_service.dart';
+import '../widgets/app_alert.dart';
+import 'list_playlists.dart';
+import 'login.dart';
+import 'settings.dart';
 
 class MyHomePage extends StatefulWidget {
-  MyHomePage({Key key, this.title, this.user}) : super(key: key);
+  const MyHomePage({
+    super.key,
+    required this.title,
+    required this.services,
+    required this.user,
+  });
 
   final String title;
-  final String user;
+  final AppServices services;
+  final AppUser user;
 
   @override
-  _MyHomePageState createState() => _MyHomePageState();
+  State<MyHomePage> createState() => _MyHomePageState();
 }
 
 class _MyHomePageState extends State<MyHomePage> {
-  List<Video> videos = [];
-  Color lprimary;
-  Color lsecondary;
-  double fontP;
-  double fontT;
-  double fontST;
-  String playlistId;
-  List<Playlist> playlists = [];
+  List<Video> videos = <Video>[];
+  Color lprimary = primary.shade900;
+  Color lsecondary = secondary;
+  double fontP = 14;
+  double fontT = 16;
+  double fontST = 22;
+  String? playlistId;
+  List<Playlist> playlists = <Playlist>[];
+  final searchString = TextEditingController();
 
-  void _loadVideos(String searchString) async {
-    List<Video> videosLoaded =
-        await YoutubeService.instance.fetchVideosFromSearch(searchString);
-    setState(() {
-      videos = videosLoaded;
-    });
+  @override
+  void dispose() {
+    searchString.dispose();
+    super.dispose();
   }
 
-  void getPlaylists() {
-    FirebaseDatabase.instance
-        .reference()
-        .child("Playlists")
-        .orderByChild("user")
-        .equalTo(widget.user)
-        .once()
-        .then((result) {
-      Map<dynamic, dynamic> values = result.value;
-      List<Playlist> playlistsAux = [];
-      values.forEach((key, value) {
-        List<dynamic> fila = value['queue'];
-        List<Video> videos = [];
-        if (fila != null) {
-          fila.forEach((videoMap) {
-            Video video = Video(
-                id: videoMap['id'],
-                thumbnailUrl: videoMap['thumbnailUrl'],
-                title: videoMap['title']);
-            videos.add(video);
-          });
-        }
-
-        Playlist playlist = Playlist(
-            id: key, name: value['name'], queue: videos, user: value['user']);
-        playlist.setCreationDate(value['creationDate']);
-        playlistsAux.add(playlist);
-      });
-
+  Future<void> _loadVideos(String query) async {
+    try {
+      final List<Video> videosLoaded;
+      if (widget.user.isDemo) {
+        // Demo search filters the seeded catalog — no API key needed.
+        videosLoaded = DemoPlaylistsRepository.searchCatalog(query);
+      } else {
+        videosLoaded = await widget.services.youtube.fetchVideosFromSearch(
+          query,
+        );
+      }
+      if (!mounted) return;
       setState(() {
-        playlists = playlistsAux;
+        videos = videosLoaded;
       });
-    });
+      if (videosLoaded.isEmpty) {
+        await showAppAlert(
+          context,
+          title: 'Nenhuma música encontrada',
+          description: widget.user.isDemo
+              ? 'No modo demo a busca cobre só o catálogo de exemplo. '
+                    'Busque por exemplo "Queen" ou deixe vazio para ver tudo.'
+              : 'Tente outro termo de busca.',
+        );
+      }
+    } on YoutubeServiceException catch (e) {
+      if (!mounted) return;
+      await showAppAlert(
+        context,
+        title: 'Erro na busca',
+        description: e.message,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      await showAppAlert(
+        context,
+        title: 'Erro na busca',
+        description: 'Não foi possível buscar. Tente novamente mais tarde.',
+      );
+    }
+  }
+
+  Future<void> _getPlaylists() async {
+    try {
+      final loaded = await widget.services
+          .playlistsFor(widget.user)
+          .getPlaylists(widget.user.id);
+      if (!mounted) return;
+      setState(() {
+        playlists = loaded;
+      });
+    } catch (_) {
+      // Keep the screen usable; adding by playlist code still works.
+    }
   }
 
   Future<void> _addVideoDialog(Video video) async {
-    TextEditingController controller = TextEditingController();
-    double opacityIdPlaylist = 0;
+    final controller = TextEditingController();
+    var opacityIdPlaylist = 0.0;
+    playlistId = null;
 
-    return showDialog<void>(
+    await showDialog<void>(
       context: context,
       barrierDismissible: false, // user must tap button!
-      builder: (BuildContext context) {
+      builder: (dialogContext) {
         return AlertDialog(
-          title: Text('Adicionar música à playlist'),
+          title: const Text('Adicionar música à playlist'),
           content: StatefulBuilder(
             builder: (context, setStateAlert) {
               return SingleChildScrollView(
                 child: ListBody(
                   children: <Widget>[
-                    Container(
+                    SizedBox(
                       width: 100,
-                      child: Column(children: [
-                        DropdownButton(
-                          hint: Text("Selecionar"),
-                          items: [
-                            playlists
-                                .map(
-                                  (playlist) => DropdownMenuItem(
-                                    child: Container(
-                                        child: Text(playlist.getName()),
-                                        width: 200),
-                                    value: playlist.getId(),
+                      child: Column(
+                        children: [
+                          DropdownButton<String>(
+                            hint: const Text('Selecionar'),
+                            items: <DropdownMenuItem<String>>[
+                              ...playlists.map(
+                                (playlist) => DropdownMenuItem<String>(
+                                  value: playlist.getId(),
+                                  child: SizedBox(
+                                    width: 200,
+                                    child: Text(playlist.getName()),
                                   ),
-                                )
-                                .toList(),
-                            [
-                              DropdownMenuItem(
-                                child: Container(
-                                    child: Text("Digitar ID Playlist"),
-                                    width: 200),
-                                value: "other",
-                              )
-                            ]
-                          ].expand((x) => x).toList(),
-                          onChanged: (newValue) async {
-                            setStateAlert(() {
-                              playlistId = newValue;
-                              newValue == "other"
-                                  ? opacityIdPlaylist = 1
-                                  : opacityIdPlaylist = 0;
-                            });
-                          },
-                          value: playlistId,
-                        ),
-                        Opacity(
-                          opacity: opacityIdPlaylist,
-                          child: TextField(
-                            controller: controller,
-                            decoration:
-                                InputDecoration(hintText: "ID da Playlist"),
+                                ),
+                              ),
+                              const DropdownMenuItem<String>(
+                                value: 'other',
+                                child: SizedBox(
+                                  width: 200,
+                                  child: Text('Digitar ID Playlist'),
+                                ),
+                              ),
+                            ],
+                            onChanged: (newValue) {
+                              setStateAlert(() {
+                                playlistId = newValue;
+                                opacityIdPlaylist = newValue == 'other' ? 1 : 0;
+                              });
+                            },
+                            value: playlistId,
                           ),
-                        )
-                      ]),
-                    )
+                          Opacity(
+                            opacity: opacityIdPlaylist,
+                            child: TextField(
+                              controller: controller,
+                              decoration: const InputDecoration(
+                                hintText: 'ID da Playlist',
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
               );
             },
           ),
           actions: <Widget>[
-            FlatButton(
-              child: Text('Confirmar'),
+            TextButton(
+              child: const Text('Cancelar'),
+              onPressed: () => Navigator.of(dialogContext).pop(),
+            ),
+            TextButton(
+              child: const Text('Confirmar'),
               onPressed: () async {
-                if (playlistId == "other") {
-                  addToPlaylist(controller.text, video);
-                } else {
-                  addToPlaylist(playlistId, video);
-                }
-                Navigator.of(context).pop();
+                final targetId = playlistId == 'other'
+                    ? controller.text.trim()
+                    : playlistId;
+                Navigator.of(dialogContext).pop();
+                if (targetId == null || targetId.isEmpty) return;
+                await _addToPlaylist(targetId, video);
               },
             ),
           ],
         );
       },
     );
+    controller.dispose();
   }
 
-  void addToPlaylist(String idPlaylist, Video video) {
-    FirebaseDatabase.instance
-        .reference()
-        .child("Playlists")
-        .child(idPlaylist)
-        .once()
-        .then((result) {
-      Map<dynamic, dynamic> value = result.value;
-
-      List<dynamic> fila = value['queue'];
-      List<Video> videos = [];
-      if (fila != null) {
-        fila.forEach((videoMap) {
-          Video video = Video(
-              id: videoMap['id'],
-              thumbnailUrl: videoMap['thumbnailUrl'],
-              title: videoMap['title']);
-          videos.add(video);
-        });
-      }
-
-      Playlist playlist = Playlist(
-          id: idPlaylist,
-          name: value['name'],
-          queue: videos,
-          user: value['user'],
-          nextId: value['nextId'],
-          nextSong: value['nextSong']);
-      playlist.setCreationDate(value['creationDate']);
-
-      if (fila == null) {
-        criarFila(playlist, video);
-      } else {
-        adicionarNaFila(playlist, video);
-      }
-    });
-  }
-
-  void criarFila(Playlist playlist, Video video) {
-    playlist.queue = [];
-    playlist.queue.add(video);
-
-    salvarPlaylist(playlist);
-  }
-
-  void adicionarNaFila(Playlist playlist, Video video) {
-    playlist.queue.add(video);
-    salvarPlaylist(playlist);
-  }
-
-  void salvarPlaylist(Playlist playlist) {
-    List<dynamic> fila = [];
-
-    for (int i = 0; i < playlist.queue.length; i++) {
-      Video value = playlist.queue.elementAt(i);
-      fila.add({
-        "id": value.id,
-        "thumbnailUrl": value.thumbnailUrl,
-        "title": value.title
-      });
+  Future<void> _addToPlaylist(String idPlaylist, Video video) async {
+    try {
+      final added = await widget.services
+          .playlistsFor(widget.user)
+          .addVideoToPlaylist(idPlaylist, video);
+      if (!mounted) return;
+      await showAppAlert(
+        context,
+        title: added ? 'Música adicionada' : 'Playlist não encontrada',
+        description: added
+            ? '"${video.title}" foi adicionada à playlist.'
+            : 'Confira o código da playlist e tente novamente.',
+      );
+      if (added) await _getPlaylists();
+    } catch (e) {
+      if (!mounted) return;
+      await showAppAlert(
+        context,
+        title: 'Erro ao adicionar',
+        description: 'Não foi possível adicionar. Tente novamente mais tarde.',
+      );
     }
-
-    FirebaseDatabase.instance
-        .reference()
-        .child("Playlists")
-        .child(playlist.id)
-        .set({
-      'name': playlist.name,
-      'user': playlist.user,
-      'nextId': playlist.nextId + 1,
-      'nextSong': playlist.nextSong,
-      'creationDate': playlist.getCreationDate(),
-      'queue': fila
-    });
   }
 
-  void initPreferences() async {
+  Future<void> _initPreferences() async {
     final vprimary = await Config.instance().getPrimary();
     final vsecondary = await Config.instance().getSecondary();
     final vfontP = await Config.instance().getPFont();
     final vfontT = await Config.instance().getTFont();
     final vfontST = await Config.instance().getSTFont();
-
+    if (!mounted) return;
     setState(() {
       lprimary = vprimary;
       lsecondary = vsecondary;
@@ -257,192 +235,238 @@ class _MyHomePageState extends State<MyHomePage> {
   @override
   void initState() {
     super.initState();
-    SystemChrome.setEnabledSystemUIOverlays(SystemUiOverlay.values);
+    SystemChrome.setEnabledSystemUIMode(
+      SystemUiMode.manual,
+      overlays: SystemUiOverlay.values,
+    );
+    _initPreferences();
+    _getPlaylists();
+  }
 
-    initPreferences();
-    getPlaylists();
+  Future<void> _signOut() async {
+    await widget.services.authFor(widget.user).signOut();
+    if (!mounted) return;
+    await Navigator.pushReplacement(
+      context,
+      MaterialPageRoute<void>(
+        builder: (context) => Login(services: widget.services),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    double buttonWidth = MediaQuery.of(context).size.width / 4;
-    double screenWidth = MediaQuery.of(context).size.width;
-    final searchString = TextEditingController();
+    final buttonWidth = MediaQuery.of(context).size.width / 4;
+    final screenWidth = MediaQuery.of(context).size.width;
 
     return Scaffold(
-        appBar: PreferredSize(
-            child: AppBar(
-              title: Center(
-                  child: Text(
-                widget.title,
-                style: TextStyle(fontWeight: FontWeight.bold),
-              )),
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(50),
+        child: AppBar(
+          title: Center(
+            child: Text(
+              widget.title,
+              style: const TextStyle(fontWeight: FontWeight.bold),
             ),
-            preferredSize: Size.fromHeight(50)),
-        body: Column(
-          children: <Widget>[
-            Expanded(
-              child: SingleChildScrollView(
-                  child: Container(
-                child: Column(
-                  children: [
-                    [
-                      Container(
-                        margin: EdgeInsets.only(
-                            left: 16, right: 16, top: 20, bottom: 20),
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          "Bem Vindo ao Harmmony!",
-                          style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: fontST,
-                              color: lsecondary),
-                        ),
+          ),
+        ),
+      ),
+      body: Column(
+        children: <Widget>[
+          if (widget.user.isDemo) const DemoBanner(),
+          Expanded(
+            child: SingleChildScrollView(
+              child: Column(
+                children: [
+                  Container(
+                    margin: const EdgeInsets.only(
+                      left: 16,
+                      right: 16,
+                      top: 20,
+                      bottom: 20,
+                    ),
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      'Bem Vindo ao Harmmony!',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: fontST,
+                        color: lsecondary,
                       ),
-                      Container(
-                        margin:
-                            EdgeInsets.only(left: 16, right: 16, bottom: 10),
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          "Busque uma música e clique sobre ela para adicionar a uma playlist",
-                          style: TextStyle(
-                              color: Colors.grey.shade700, fontSize: fontP),
-                        ),
+                    ),
+                  ),
+                  Container(
+                    margin: const EdgeInsets.only(
+                      left: 16,
+                      right: 16,
+                      bottom: 10,
+                    ),
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      'Busque uma música e clique sobre ela para adicionar a uma playlist',
+                      style: TextStyle(
+                        color: Colors.grey.shade700,
+                        fontSize: fontP,
                       ),
-                      Row(
-                        children: <Widget>[
-                          Container(
-                            width: screenWidth * 0.8,
-                            margin: EdgeInsets.only(left: 15),
-                            child: TextField(
-                              controller: searchString,
-                              decoration:
-                                  InputDecoration(hintText: "Buscar música"),
-                            ),
+                    ),
+                  ),
+                  Row(
+                    children: <Widget>[
+                      Container(
+                        width: screenWidth * 0.8,
+                        margin: const EdgeInsets.only(left: 15),
+                        child: TextField(
+                          controller: searchString,
+                          decoration: const InputDecoration(
+                            hintText: 'Buscar música',
                           ),
-                          Container(
-                            width: 50,
-                            margin: EdgeInsets.only(top: 5, bottom: 10),
-                            child: Container(
-                                width: buttonWidth,
-                                child: IconButton(
-                                  icon: FaIcon(
-                                    FontAwesomeIcons.search,
-                                    color: primary.shade900,
-                                  ),
-                                  onPressed: () {
-                                    FocusScope.of(context).unfocus();
-                                    _loadVideos(searchString.text);
-                                  },
-                                )),
-                          )
-                        ],
+                          onSubmitted: _loadVideos,
+                        ),
+                      ),
+                      Container(
+                        width: 50,
+                        margin: const EdgeInsets.only(top: 5, bottom: 10),
+                        child: SizedBox(
+                          width: buttonWidth,
+                          child: IconButton(
+                            icon: FaIcon(
+                              FontAwesomeIcons.magnifyingGlass,
+                              color: primary.shade900,
+                            ),
+                            onPressed: () {
+                              FocusScope.of(context).unfocus();
+                              _loadVideos(searchString.text);
+                            },
+                          ),
+                        ),
                       ),
                     ],
-                    videos
-                        .map((video) => Card(
-                            margin: EdgeInsets.symmetric(
-                                horizontal: 16, vertical: 10),
-                            child: InkWell(
-                              onTap: () => _addVideoDialog(video),
-                              child: Row(
-                                children: <Widget>[
-                                  Container(
-                                    margin: EdgeInsets.only(
-                                        top: 15, left: 20, bottom: 15),
-                                    alignment: Alignment.centerLeft,
-                                    child: Image(
-                                      width: 150.0,
-                                      image: NetworkImage(video.thumbnailUrl),
-                                    ),
-                                  ),
-                                  Container(
-                                      margin: EdgeInsets.only(top: 8, left: 20),
-                                      alignment: Alignment.centerLeft,
-                                      width: 150,
-                                      child: Text(
-                                        video.title,
-                                        style: TextStyle(fontSize: fontP),
-                                      )),
-                                ],
+                  ),
+                  ...videos.map(
+                    (video) => Card(
+                      margin: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 10,
+                      ),
+                      child: InkWell(
+                        onTap: () => _addVideoDialog(video),
+                        child: Row(
+                          children: <Widget>[
+                            Container(
+                              margin: const EdgeInsets.only(
+                                top: 15,
+                                left: 20,
+                                bottom: 15,
                               ),
-                            )))
-                        .toList()
-                  ].expand((element) => element).toList(),
-                ),
-              )),
+                              alignment: Alignment.centerLeft,
+                              child: Image.network(
+                                video.thumbnailUrl,
+                                width: 150,
+                                errorBuilder: (context, error, stackTrace) =>
+                                    const SizedBox(
+                                      width: 150,
+                                      height: 84,
+                                      child: Icon(Icons.music_note),
+                                    ),
+                              ),
+                            ),
+                            Container(
+                              margin: const EdgeInsets.only(top: 8, left: 20),
+                              alignment: Alignment.centerLeft,
+                              width: 150,
+                              child: Text(
+                                video.title,
+                                style: TextStyle(fontSize: fontP),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
-            Container(
-                height: 50,
-                color: primary,
-                child: Row(
-                  children: <Widget>[
-                    Container(
-                        width: buttonWidth,
-                        child: IconButton(
-                            color: Colors.white,
-                            icon: FaIcon(
-                              FontAwesomeIcons.powerOff,
-                              color: Colors.white,
-                            ),
-                            onPressed: () {
-                              exit(1);
-                            })),
-                    Container(
-                        width: buttonWidth,
-                        child: IconButton(
-                          color: Colors.white,
-                          icon: FaIcon(
-                            FontAwesomeIcons.signOutAlt,
-                            color: Colors.white,
+          ),
+          Container(
+            height: 50,
+            color: primary,
+            child: Row(
+              children: <Widget>[
+                SizedBox(
+                  width: buttonWidth,
+                  child: IconButton(
+                    color: Colors.white,
+                    icon: const FaIcon(
+                      FontAwesomeIcons.powerOff,
+                      color: Colors.white,
+                    ),
+                    onPressed: () {
+                      // 2020 called exit(1); SystemNavigator.pop is the
+                      // supported way to leave the app.
+                      SystemNavigator.pop();
+                    },
+                  ),
+                ),
+                SizedBox(
+                  width: buttonWidth,
+                  child: IconButton(
+                    color: Colors.white,
+                    icon: const FaIcon(
+                      FontAwesomeIcons.rightFromBracket,
+                      color: Colors.white,
+                    ),
+                    onPressed: _signOut,
+                  ),
+                ),
+                SizedBox(
+                  width: buttonWidth,
+                  child: IconButton(
+                    icon: const FaIcon(
+                      FontAwesomeIcons.rectangleList,
+                      color: Colors.white,
+                    ),
+                    onPressed: () {
+                      Navigator.pushReplacement(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (context) => ListPlaylists(
+                            title: widget.title,
+                            services: widget.services,
+                            user: widget.user,
                           ),
-                          onPressed: () {
-                            Auth().signOut();
-                            Navigator.pushReplacement(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) => Login(),
-                                ));
-                          },
-                        )),
-                    Container(
-                        width: buttonWidth,
-                        child: IconButton(
-                            icon: FaIcon(
-                              FontAwesomeIcons.listAlt,
-                              color: Colors.white,
-                            ),
-                            onPressed: () {
-                              Navigator.pushReplacement(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) => ListPlaylists(
-                                      title: widget.title,
-                                      user: widget.user,
-                                    ),
-                                  ));
-                            })),
-                    Container(
-                        width: buttonWidth,
-                        child: IconButton(
-                            color: Colors.white,
-                            icon: FaIcon(
-                              FontAwesomeIcons.wrench,
-                              color: Colors.white,
-                            ),
-                            onPressed: () {
-                              Navigator.pushReplacement(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) => Settings(
-                                      title: widget.title,
-                                      user: widget.user,
-                                    ),
-                                  ));
-                            })),
-                  ],
-                ))
-          ],
-        ));
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                SizedBox(
+                  width: buttonWidth,
+                  child: IconButton(
+                    color: Colors.white,
+                    icon: const FaIcon(
+                      FontAwesomeIcons.wrench,
+                      color: Colors.white,
+                    ),
+                    onPressed: () {
+                      Navigator.pushReplacement(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (context) => Settings(
+                            title: widget.title,
+                            services: widget.services,
+                            user: widget.user,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

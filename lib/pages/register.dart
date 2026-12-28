@@ -1,15 +1,19 @@
-import 'package:Harmmony/auth/auth.dart';
-import 'package:Harmmony/pages/home.dart';
-import 'package:Harmmony/resources/colors.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/material.dart';
 import 'package:email_validator/email_validator.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:rflutter_alert/rflutter_alert.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../resources/colors.dart';
+import '../services/app_services.dart';
+import '../widgets/app_alert.dart';
+import 'home.dart';
 
 class Register extends StatefulWidget {
+  const Register({super.key, required this.services});
+
+  final AppServices services;
+
   @override
-  _RegisterState createState() => _RegisterState();
+  State<Register> createState() => _RegisterState();
 }
 
 class _RegisterState extends State<Register> {
@@ -18,201 +22,166 @@ class _RegisterState extends State<Register> {
   final senha = TextEditingController();
   final confirm = TextEditingController();
 
-  void register(context) async {
-    String nameStr = name.text;
-    String emailStr = email.text;
-    String senhaStr = senha.text;
-    String confirmStr = confirm.text;
+  @override
+  void dispose() {
+    name.dispose();
+    email.dispose();
+    senha.dispose();
+    confirm.dispose();
+    super.dispose();
+  }
+
+  Future<void> _register() async {
+    final nameStr = name.text;
+    final emailStr = email.text;
+    final senhaStr = senha.text;
+    final confirmStr = confirm.text;
 
     if (nameStr.trim().length < 6) {
-      alertError("Nome deve conter o mínimo 6 caracteres", context);
+      await _alertError('Nome deve conter o mínimo 6 caracteres');
       return;
     }
 
     if (!EmailValidator.validate(emailStr.trim())) {
-      alertError("Email inválido", context);
+      await _alertError('Email inválido');
       return;
     }
 
     if (senhaStr != confirmStr) {
-      alertError("Senhas não correspondem", context);
+      await _alertError('Senhas não correspondem');
       return;
     }
 
-    final userWithEmail = await Firestore.instance
-        .collection('user')
-        .where("email", isEqualTo: emailStr.trim())
-        .limit(1)
-        .getDocuments();
-    if (userWithEmail.documents.length > 0) {
-      alertError("Email já cadastrado", context);
+    final firebaseAuth = widget.services.firebaseAuth;
+    if (firebaseAuth == null) {
+      await _alertError(
+        'Firebase não configurado neste aparelho. '
+        'Use o modo demo ou configure o Firebase (veja o README).',
+      );
       return;
     }
 
     try {
-      FirebaseUser user = await Auth().signUp(emailStr.trim(), senhaStr);
-      Firestore.instance
-          .collection("user")
-          .document(user.uid)
-          .setData({'name': nameStr.trim(), 'email': emailStr.trim()});
-
-      Alert(
-          context: context,
-          title: "Cadastro efetuado",
-          type: AlertType.success,
-          desc: "Cadastro efetuado com sucesso",
-          buttons: [
-            DialogButton(
-              color: primary,
-              child: Text(
-                "Prosseguir",
-                style:
-                    TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+      final user = await firebaseAuth.signUp(
+        nameStr.trim(),
+        emailStr.trim(),
+        senhaStr,
+      );
+      if (!mounted) return;
+      await showAppAlert(
+        context,
+        title: 'Cadastro efetuado',
+        description: 'Cadastro efetuado com sucesso',
+        buttonText: 'Prosseguir',
+        onButtonPressed: () {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute<void>(
+              builder: (context) => MyHomePage(
+                title: 'Harmmony',
+                services: widget.services,
+                user: user,
               ),
-              onPressed: () {
-                Navigator.pushReplacement(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => MyHomePage(
-                        title: 'Harmmony',
-                        user: user.uid,
-                      ),
-                    ));
-              },
-            )
-          ]).show();
+            ),
+          );
+        },
+      );
+    } on FirebaseAuthException catch (e) {
+      if (!mounted) return;
+      await _alertError(
+        e.code == 'email-already-in-use'
+            ? 'Email já cadastrado'
+            : 'Não foi possível efetuar o cadastro, '
+                  'tente novamente mais tarde',
+      );
     } catch (e) {
-      alertError(
-          "Não foi possível efetuar o cadastro, tente novamente mais tarde",
-          context);
-      return;
+      if (!mounted) return;
+      await _alertError(
+        'Não foi possível efetuar o cadastro, tente novamente mais tarde',
+      );
     }
   }
 
-  void alertError(String error, context) {
-    Alert(
-        context: context,
-        title: "Erro ao cadastrar",
-        type: AlertType.error,
-        desc: error,
-        buttons: [
-          DialogButton(
-            color: primary,
-            child: Text(
-              "Ok",
-              style:
-                  TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-            ),
-            onPressed: () {
-              Navigator.pop(context);
-            },
-          )
-        ]).show();
+  Future<void> _alertError(String error) {
+    return showAppAlert(
+      context,
+      title: 'Erro ao cadastrar',
+      description: error,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    double maxWidth = MediaQuery.of(context).size.width * 0.8;
+    final maxWidth = MediaQuery.of(context).size.width * 0.8;
+
+    Widget label(String text) => Container(
+      width: maxWidth,
+      margin: const EdgeInsets.only(top: 20),
+      child: Text(
+        text,
+        style: const TextStyle(color: secondary, fontWeight: FontWeight.bold),
+      ),
+    );
+
+    Widget field(
+      TextEditingController controller,
+      String hint, {
+      bool obscure = false,
+    }) => SizedBox(
+      width: maxWidth,
+      child: TextField(
+        controller: controller,
+        obscureText: obscure,
+        decoration: InputDecoration(border: InputBorder.none, hintText: hint),
+      ),
+    );
 
     return Scaffold(
       backgroundColor: Colors.white,
       body: SingleChildScrollView(
         child: Container(
-          margin: EdgeInsets.only(top: 100),
+          margin: const EdgeInsets.only(top: 100),
           child: Center(
-            child: Container(
+            child: SizedBox(
               height: 530,
               child: Column(
                 children: <Widget>[
                   Container(
-                    margin: EdgeInsets.only(bottom: 30),
-                    child: Text("Criar uma nova conta",
-                        style: TextStyle(
-                            color: primary.shade900,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 22)),
-                  ),
-                  Container(
-                    width: maxWidth,
-                    margin: EdgeInsets.only(top: 20),
-                    child: Text("Nome",
-                        style: TextStyle(
-                            color: secondary, fontWeight: FontWeight.bold)),
-                  ),
-                  Container(
-                    width: maxWidth,
-                    child: TextField(
-                      controller: name,
-                      decoration: InputDecoration(
-                          border: InputBorder.none,
-                          hintText: "Digite seu nome"),
+                    margin: const EdgeInsets.only(bottom: 30),
+                    child: Text(
+                      'Criar uma nova conta',
+                      style: TextStyle(
+                        color: primary.shade900,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 22,
+                      ),
                     ),
                   ),
+                  label('Nome'),
+                  field(name, 'Digite seu nome'),
+                  label('Email'),
+                  field(email, 'Digite seu email'),
+                  label('Senha'),
+                  field(senha, 'Digite sua senha', obscure: true),
+                  label('Confirmar senha'),
+                  field(confirm, 'Digite sua senha novamente', obscure: true),
                   Container(
                     width: maxWidth,
-                    margin: EdgeInsets.only(top: 20),
-                    child: Text("Email",
+                    margin: const EdgeInsets.only(top: 40, bottom: 40),
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: primary.shade900,
+                      ),
+                      onPressed: _register,
+                      child: const Text(
+                        'Enviar',
                         style: TextStyle(
-                            color: secondary, fontWeight: FontWeight.bold)),
-                  ),
-                  Container(
-                    width: maxWidth,
-                    child: TextField(
-                      controller: email,
-                      decoration: InputDecoration(
-                          border: InputBorder.none,
-                          hintText: "Digite seu email"),
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ),
                   ),
-                  Container(
-                    width: maxWidth,
-                    margin: EdgeInsets.only(top: 20),
-                    child: Text("Senha",
-                        style: TextStyle(
-                            color: secondary, fontWeight: FontWeight.bold)),
-                  ),
-                  Container(
-                    width: maxWidth,
-                    child: TextField(
-                      obscureText: true,
-                      controller: senha,
-                      decoration: InputDecoration(
-                          border: InputBorder.none,
-                          hintText: "Digite sua senha"),
-                    ),
-                  ),
-                  Container(
-                    width: maxWidth,
-                    margin: EdgeInsets.only(top: 20),
-                    child: Text("Confirmar senha",
-                        style: TextStyle(
-                            color: secondary, fontWeight: FontWeight.bold)),
-                  ),
-                  Container(
-                    width: maxWidth,
-                    child: TextField(
-                      obscureText: true,
-                      controller: confirm,
-                      decoration: InputDecoration(
-                          border: InputBorder.none,
-                          hintText: "Digite sua senha novamente"),
-                    ),
-                  ),
-                  Container(
-                    width: maxWidth,
-                    margin: EdgeInsets.only(top: 40, bottom: 40),
-                    child: RaisedButton(
-                      child: Text("Enviar",
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                          )),
-                      onPressed: () {
-                        register(context);
-                      },
-                      color: primary.shade900,
-                    ),
-                  )
                 ],
               ),
             ),
